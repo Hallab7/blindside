@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import {privateRead} from '../../../lib/private-api';
 import Schedule from './schedule';
+import Reminders from './reminders';
 export default async function Page(){
   const [data,me]=await Promise.all([privateRead('schedule'),privateRead('me')]);
-  return <main className="workspace shell stack" id="main"><Link href="/app">← My sessions</Link><h1>Schedule and inbox</h1><Schedule initial={data} device={me.deviceId}/></main>;
+  return <main className="workspace shell stack" id="main"><Link href="/app">← My sessions</Link><h1>Schedule and inbox</h1><Schedule initial={data} device={me.deviceId}/><Reminders initial={await privateRead('reminders')} /></main>;
 }

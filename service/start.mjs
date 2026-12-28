@@ -17,6 +17,10 @@ await reconcileRemovals(pool,config.storage);
 const {expireUploads}=await import('./uploads.mjs');
 const {processNextReview,purgeRevokedReviews}=await import('./review-media.mjs');
 const {prepareNext}=await import('./preparation.mjs');
+const {dispatchReminder}=await import('./notifications.mjs');
+let reminderBusy=false;
+const reminderTimer=setInterval(async()=>{if(reminderBusy)return;reminderBusy=true;try{await dispatchReminder(pool);}catch{console.error('Reminder state could not be updated.');}finally{reminderBusy=false;}},10000);
+reminderTimer.unref();
 let workerBusy=false;
 const worker=setInterval(async()=>{
   if(workerBusy) return;

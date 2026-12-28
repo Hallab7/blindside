@@ -28,6 +28,7 @@ async function render(){
   for(const pack of await store('readonly',s=>s.getAll())){
     if(!owner || pack.owner!==owner || pack.expires<=Date.now()){await store('readwrite',s=>s.delete(pack.id));continue;}
     next=Math.min(next,pack.expires);
+    if(pack.expires-Date.now()<86400000 && navigator.onLine)request('device-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'N11',entity:pack.id,clear:false})}).catch(()=>{});
     const card=element('article');list.append(card);card.append(element('h2',pack.question),element('p','Expires '+new Date(pack.expires).toLocaleString()));
     play(card,pack.approach);const reveal=element('details');reveal.append(element('summary','Review outcome'),element('p',pack.outcome));play(reveal,pack.reveal);card.append(reveal);
     const label=element('label','Private rehearsal reflection'),area=element('textarea');area.maxLength=2400;area.value=pack.pending?.edited??pack.reflection;label.append(area);card.append(label);

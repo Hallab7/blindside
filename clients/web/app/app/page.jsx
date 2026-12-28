@@ -13,6 +13,7 @@ export default async function SessionsPage() {
         <span className="meta">{actor.email}</span>
       </div>
       <h1>Your sessions</h1>
+      <Link href="/app/library">Search film and playlists</Link>
       <div className="row"><Link href="/app/schedule">Schedule and inbox</Link><Link href="/app/account">Account and storage</Link></div>
       <nav className="row" aria-label="Notebook"><Link href="/app/teams">Teams and invitations</Link>
         <Link href="/app/contributions">My camera contributions</Link><Link href="/app/studio">Decision studio</Link><Link href="/app/practice">Field practice</Link><Link href="/app/preparation">Preparation</Link></nav>

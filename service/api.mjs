@@ -12,6 +12,8 @@ import {boxPart,boxWrite,transcribe,availablePartners} from './partners.mjs';
 import {checkpoint,rehearsalPack,syncReflection} from './continuity.mjs';
 import {timer,scheduleHome,saveSchedule,inboxAction} from './schedule.mjs';
 import {fileReport} from './support.mjs';
+import {reminderSettings,noteDeviceEvent} from './notifications.mjs';
+import {library,updateLibrary,sampleFrames,momentSuggestions,editMoment} from './library.mjs';
 import {beginTrial,activeTrial} from './reviewer.mjs';
 import {accountHistory,closeAccount,rememberWithdrawal} from './removal.mjs';
 import {exportLesson} from './lesson-export.mjs';
@@ -117,6 +119,14 @@ export function applicationApi({ pool, config, deliver, origin }) {
         throw new RequestProblem('operation_conflict', 409);
       }
       if (path === '/v1/me' && method === 'GET') return send(200, actor);
+      if(path==='/v1/reminders' && ['GET','POST'].includes(method))return send(200,await reminderSettings(pool,actor,method==='POST'?await readJson(req):null));
+      if(path==='/v1/device-events' && method==='POST')return send(200,await noteDeviceEvent(pool,actor,await readJson(req)));
+      if(path==='/v1/library' && method==='GET')return send(200,await library(pool,owner));
+      if(path==='/v1/library' && method==='POST')return send(200,await updateLibrary(pool,owner,await readJson(req)));
+      const preparationSource=/^\/v1\/sources\/([^/]+)\/(frames|suggestions)$/.exec(path);
+      if(preparationSource?.[2]==='frames' && method==='GET')return send(200,await sampleFrames(pool,config.storage,owner,preparationSource[1]));
+      if(preparationSource?.[2]==='suggestions' && method==='GET')return send(200,await momentSuggestions(pool,owner,preparationSource[1]));
+      if(preparationSource?.[2]==='suggestions' && method==='POST')return send(200,await editMoment(pool,owner,preparationSource[1],await readJson(req)));
       if(path==='/v1/account/history' && method==='GET'){
         res.setHeader('Content-Disposition','attachment; filename="blindside-history.json"');return send(200,await accountHistory(pool,owner));
       }
@@ -151,6 +161,7 @@ export function applicationApi({ pool, config, deliver, origin }) {
       const exportRoute=/^\/v1\/lessons\/([^/]+)\/export$/.exec(path);
       if(exportRoute && method==='GET') {
         const asset=await exportLesson(pool,owner,exportRoute[1]);
+        await noteDeviceEvent(pool,actor,{kind:'N12',entity:exportRoute[1],clear:false});
         res.setHeader('Content-Disposition','attachment; filename="blindside-lesson.zip"');
         return await serveClip(req,res,asset);
       }

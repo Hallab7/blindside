@@ -107,6 +107,13 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   assert.equal((await tick(second.token,'pause',2)).status,200);
   assert.equal((await tick(second.token,'finish',3)).status,200);
   const inbox=await (await call('schedule','GET',undefined,phone.token)).json();
+  const reminder=(await (await call('reminders','GET',undefined,phone.token)).json());assert.equal(reminder.device,null);
+  await call('device-events','POST',{kind:'N11',entity:randomUUID(),clear:false},phone.token);
+  await pool.query("INSERT INTO reminder_devices(device_id,owner_id,channel,target,classes,zone,quiet_start,quiet_end) VALUES($1,$2,'web','{}',ARRAY['N11'],'UTC',0,0)",[phone.deviceId,phone.accountId]);
+  const {dispatchReminder}=await import('../service/notifications.mjs');let deliveries=0;
+  await dispatchReminder(pool,async()=>{deliveries++;return 'synthetic-transport';});
+  await pool.query('UPDATE reminder_devices SET next_check=now() WHERE device_id=$1',[phone.deviceId]);
+  await dispatchReminder(pool,async()=>{deliveries++;});assert.equal(deliveries,1);
   assert.equal(inbox.timer.state,'finished');assert.ok(inbox.events.some(e=>e.kind==='N09'));
   const payload = JSON.parse(await readFile('contracts/fixtures/create-session.json'));
   const crossed = await call('sessions', 'POST', payload, other.token, {
@@ -189,6 +196,14 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   assert.equal(first.status, 200);
   const attached = await first.json();
   await exerciseDecision({call,source:attached.id,phone,other});
+  const library=await (await call('library','GET',undefined,phone.token)).json();
+  assert.ok(library.films.some(f=>f.sourceId===attached.id));assert.ok(library.marks.length>0);
+  const sample=await (await call('sources/'+attached.id+'/frames','GET',undefined,phone.token)).json();
+  assert.equal(sample.frames.length,6);assert.ok(sample.frames.every(f=>f.image.length>100));
+  const suggestions=await (await call('sources/'+attached.id+'/suggestions','GET',undefined,phone.token)).json();assert.ok(suggestions.length);
+  const cue=suggestions[0],proposal={id:randomUUID(),markId:cue.markId,revision:cue.revision,startMs:0,endMs:2000,rejected:false};
+  assert.equal((await call('sources/'+attached.id+'/suggestions','POST',proposal,phone.token)).status,200);
+  assert.equal((await call('sources/'+attached.id+'/suggestions','POST',{...proposal,revision:'stale'},phone.token)).status,409);
   const {prepareNext}=await import('../service/preparation.mjs');
   const schedule={action:'schedule',enabled:true,runtime:'local',nextRun:new Date().toISOString()};
   assert.equal((await call('preparation','POST',schedule,phone.token)).status,200);

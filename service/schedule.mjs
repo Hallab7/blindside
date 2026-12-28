@@ -68,8 +68,12 @@ export async function scheduleHome(pool,actor){
   const owner=actor.accountId;
   const sessions=(await pool.query('SELECT series,ordinal,label,zone,wall_time AS local,instant,revision FROM practice_occurrences WHERE owner_id=$1 AND NOT cancelled AND instant>now()-interval \'1 day\' ORDER BY instant',[owner])).rows;
   const events=[];
-  function add(kind,id,label,path){events.push({kind,key:kind+'/'+id,label,path});}
-  for(const s of sessions)add(new Date(s.instant).getTime()>Date.now()?'N01':'N10',s.series+'/'+s.ordinal+'/'+s.revision,s.label,'/app/schedule');
+  function add(kind,id,label,path,due){events.push({kind,key:kind+'/'+id,label,path,due});}
+  for(const s of sessions){const instant=new Date(s.instant).getTime(),upcoming=instant>Date.now();
+    add(upcoming?'N01':'N10',s.series+'/'+s.ordinal+'/'+s.revision,s.label,'/app/schedule',new Date(instant+(upcoming?-60:30)*60000));}
+  const local=await pool.query('SELECT kind,entity FROM device_events WHERE owner_id=$1 AND device_id=$2 AND expires_at>now()',[owner,actor.deviceId]);
+  const destinations={N03:['Transfer needs attention','/app/library'],N11:['Review offline download','/offline/index.html'],N12:['Personal export prepared','/app/account']};
+  for(const event of local.rows)add(event.kind,event.entity,...destinations[event.kind]);
   const queries=[
     ['N02','Team invitation','/app/teams','SELECT id FROM team_offers WHERE email=(SELECT email FROM accounts WHERE id=$1) AND expires_at>now()'],
     ['N03','Unfinished match upload','/app',"SELECT session_id AS id FROM original_uploads WHERE owner_id=$1 AND source_id IS NULL AND updated_at<now()-interval '5 minutes'"],

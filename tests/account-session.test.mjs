@@ -100,6 +100,14 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   assert.equal((await call('workspaces','POST',teamCommand,phone.token)).status,409);
   assert.equal((await call(roster,'POST',{action:'remove',memberId:phone.accountId},other.token)).status,200);
   assert.equal((await call(roster,'GET',undefined,phone.token)).status,404);
+  const tick=(token,action,revision,extra={})=>call('timer','POST',{id:randomUUID(),action,revision,...extra},token);
+  assert.equal((await tick(phone.token,'start',0,{seconds:60})).status,200);
+  assert.equal((await tick(second.token,'pause',1)).status,409);
+  assert.equal((await tick(second.token,'takeover',1,{confirm:true})).status,200);
+  assert.equal((await tick(second.token,'pause',2)).status,200);
+  assert.equal((await tick(second.token,'finish',3)).status,200);
+  const inbox=await (await call('schedule','GET',undefined,phone.token)).json();
+  assert.equal(inbox.timer.state,'finished');assert.ok(inbox.events.some(e=>e.kind==='N09'));
   const payload = JSON.parse(await readFile('contracts/fixtures/create-session.json'));
   const crossed = await call('sessions', 'POST', payload, other.token, {
     'X-Expected-Account': phone.accountId,

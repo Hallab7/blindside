@@ -10,6 +10,7 @@ import {practiceHome,updatePractice,assignmentStatus,respondAssignment,feedback}
 import {preparation,changePreparation} from './preparation.mjs';
 import {boxPart,boxWrite,transcribe,availablePartners} from './partners.mjs';
 import {checkpoint,rehearsalPack,syncReflection} from './continuity.mjs';
+import {timer,scheduleHome,saveSchedule,inboxAction} from './schedule.mjs';
 import {exportLesson} from './lesson-export.mjs';
 import { availableReviews, publishTeamReview, reviewMovie, withdrawReview } from './team-reviews.mjs';
 import { createSession } from './sessions.mjs';
@@ -95,6 +96,10 @@ export function applicationApi({ pool, config, deliver, origin }) {
         throw new RequestProblem('operation_conflict', 409);
       }
       if (path === '/v1/me' && method === 'GET') return send(200, actor);
+      if(path==='/v1/schedule' && method==='GET')return send(200,await scheduleHome(pool,actor));
+      if(path==='/v1/schedule' && method==='POST')return send(200,await saveSchedule(pool,owner,await readJson(req)));
+      if(path==='/v1/inbox' && method==='POST')return send(200,await inboxAction(pool,actor,await readJson(req)));
+      if(path==='/v1/timer' && ['GET','POST'].includes(method))return send(200,await timer(pool,actor,method==='POST'?await readJson(req):null));
       const continuity=/^\/v1\/lessons\/([^/]+)\/(pack|checkpoint|sync-reflection)$/.exec(path);
       if(continuity?.[2]==='pack' && method==='GET')return send(200,await rehearsalPack(pool,owner,continuity[1]));
       if(continuity?.[2]==='checkpoint' && ['GET','POST'].includes(method))return send(200,await checkpoint(pool,owner,continuity[1],method==='POST'?await readJson(req):null));

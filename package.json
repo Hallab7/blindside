@@ -20,6 +20,7 @@
   "dependencies": {
     "@ffprobe-installer/ffprobe": "2.1.2",
     "@fly/sprites": "0.3.0",
+    "@js-temporal/polyfill": "0.5.1",
     "ajv": "8.21.0",
     "ajv-formats": "3.0.1",
     "fflate": "0.8.2",

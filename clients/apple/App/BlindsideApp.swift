@@ -15,6 +15,7 @@ struct NotebookView: View {
     @State private var code = ""
     @State private var consent = false
     @State private var choosingFile = false
+    @State private var restoredLibrary = false
     @Environment(\.horizontalSizeClass) private var width
 
     private var importsDirectory: URL? {
@@ -46,7 +47,11 @@ struct NotebookView: View {
             .background(Color(red: 0.965, green: 0.965, blue: 0.94))
             .navigationTitle("Blindside")
             .disabled(store.busy)
-            .onAppear { if store.grant != nil { store.perform { try await store.refresh() } } }
+            .onAppear {
+                guard !restoredLibrary else { return }
+                restoredLibrary = true
+                if store.grant != nil { store.perform { try await store.refresh() } }
+            }
             .onChange(of: store.selected?.id) { _,_ in consent = false }
             .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.movie, .mpeg4Movie, UTType(filenameExtension: "webm") ?? .movie]) { result in
                 switch result {

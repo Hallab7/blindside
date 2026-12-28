@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { RequestProblem } from '../src/contracts.mjs';
 import { createSession } from './sessions.mjs';
 
-async function readJson(request) {
+export async function readJson(request) {
   if (request.headers['content-type']?.split(';')[0].trim() !== 'application/json') {
     throw new RequestProblem('invalid_request', 415);
   }

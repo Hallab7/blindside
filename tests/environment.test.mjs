@@ -56,9 +56,11 @@ test('verification, pilot and reviewer have isolated database principals, record
     await reopened.end();
     if (stage === 'verification') {
       verification = url;
+      await pool.query("INSERT INTO accounts(id,email) VALUES(gen_random_uuid(),'isolated@example.test')");
       await pool.query('INSERT INTO change_heads (owner_id) VALUES ($1)', ['fixture-player']);
       await writeFile(join(config.storage, 'fixture-object'), 'verification only');
     } else {
+      assert.equal((await pool.query('SELECT * FROM accounts')).rowCount, 0);
       assert.equal((await pool.query('SELECT * FROM change_heads')).rowCount, 0);
       await assert.rejects(readFile(join(config.storage, 'fixture-object')), { code: 'ENOENT' });
       const crossed = new URL(verification);

@@ -33,13 +33,13 @@ function render(language) {
     if (schema.type !== 'object') continue;
     output.push('');
     const fields = Object.entries(schema.properties);
-    if (fields.some(([key]) => !schema.required.includes(key))) throw new Error('Map optional fields explicitly');
+    const optional = key => !schema.required.includes(key);
     if (language === 'ts') {
-      output.push('export interface ' + name + ' {', ...fields.map(([key, field]) => '  ' + key + ': ' + type(field) + ';'), '}');
+      output.push('export interface ' + name + ' {', ...fields.map(([key, field]) => '  ' + key + (optional(key) ? '?: ' : ': ') + type(field) + ';'), '}');
     } else if (language === 'swift') {
-      output.push('struct ' + name + ': Codable, Equatable {', ...fields.map(([key, field]) => '    let ' + key + ': ' + type(field)), '}');
+      output.push('struct ' + name + ': Codable, Equatable {', ...fields.map(([key, field]) => '    let ' + key + ': ' + type(field) + (optional(key) ? '?' : '')), '}');
     } else {
-      output.push('@Serializable', 'data class ' + name + '(', ...fields.map(([key, field]) => '    val ' + key + ': ' + type(field) + ','), ')');
+      output.push('@Serializable', 'data class ' + name + '(', ...fields.map(([key, field]) => '    val ' + key + ': ' + type(field) + (optional(key) ? '? = null,' : ',')), ')');
     }
   }
   return output.join('\n') + '\n';

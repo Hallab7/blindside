@@ -225,6 +225,13 @@
             "items": {
               "$ref": "#/components/schemas/Marker"
             }
+          },
+          "playbackNotes": {
+            "type": "array",
+            "maxItems": 250,
+            "items": {
+              "$ref": "#/components/schemas/PlaybackNote"
+            }
           }
         }
       },
@@ -300,6 +307,34 @@
               "unavailable",
               "quota_exceeded"
             ]
+          }
+        }
+      },
+      "PlaybackNote": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "sourceId",
+          "playbackUs",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "sourceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "playbackUs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
           }
         }
       }

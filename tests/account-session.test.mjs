@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import pg from 'pg';
+import { migrate } from '../service/bootstrap.mjs';
+import { applicationApi } from '../service/api.mjs';
+
+test('enroll, recover, revoke, edit and retrieve a private original recording', async t => {
+  const schema = 'account_' + randomUUID().replaceAll('-', '');
+  const pool = new pg.Pool({ connectionString: process.env.BLINDSIDE_TEST_DATABASE_URL, options: '-c search_path=' + schema });
+  const storage = await mkdtemp(join(tmpdir(), 'blindside-media-'));
+  const messages = new Map();
+  let origin;
+  const server = createServer((req,res) => applicationApi({pool,config:{profile:'verification',storage},origin,
+    deliver: msg => messages.set(msg.id,msg)})(req,res));
+  t.after(async()=>{
+    if (server.listening) await new Promise(resolve=>server.close(resolve));
+    try { await pool.query('DROP SCHEMA IF EXISTS ' + schema + ' CASCADE'); }
+    finally { await pool.end();await rm(storage,{recursive:true,force:true}); }
+  });
+  await pool.query('CREATE SCHEMA ' + schema);
+  const client = await pool.connect();
+  try { await migrate(client); } finally { client.release(); }
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  origin = 'http://127.0.0.1:' + server.address().port;
+  const call = (path,method='GET',data,token,headers={}) => fetch(origin+'/v1/'+path,{
+    method, headers:{'Content-Type':'application/json',...(token ? {Authorization:'Bearer '+token}:{}),...headers},
+    body:data === undefined ? undefined : JSON.stringify(data),
+  });
+  const email = 'one@example.test';
+  async function enter(mail,label) {
+    const challenge = await (await call('auth/challenges','POST',{email:mail})).json();
+    const message = messages.get(challenge.challengeId);
+    assert.equal(message.email,mail);
+    const data = {...challenge,code:message.code,deviceLabel:label,client:'native'};
+    const confirmed = await call('auth/confirm','POST',data);
+    assert.equal(confirmed.status,200);
+    assert.equal((await call('auth/confirm','POST',data)).status,401);
+    return confirmed.json();
+  }
+  const phone = await enter(email,'Phone');
+  const second = await enter(email,'iPad');
+  assert.equal(phone.accountId,second.accountId);
+  const other = await enter('two@example.test','Web');
+  const payload = JSON.parse(await readFile('contracts/fixtures/create-session.json'));
+  const created = await (await call('sessions','POST',payload,phone.token)).json();
+  const id = created.sessionId;
+  assert.equal((await call('sessions/'+id,'GET',undefined,other.token)).status,404);
+  const clip = await readFile('clients/web/public/training-pass.mp4');
+  const uploadId = randomUUID();
+  const upload = () => fetch(origin+'/v1/sessions/'+id+'/sources',{method:'POST',body:clip,headers:{
+    Authorization:'Bearer '+phone.token,'Content-Type':'video/mp4','Idempotency-Key':uploadId,'X-Footage-Grant':'private-owner',
+  }});
+  const first = await upload();
+  assert.equal(first.status,200);
+  const attached = await first.json();
+  assert.deepEqual(await (await upload()).json(),attached);
+  const read = await call('sources/'+attached.id,'GET',undefined,second.token);
+  assert.deepEqual(Buffer.from(await read.arrayBuffer()),clip);
+  const part = await call('sources/'+attached.id,'GET',undefined,second.token,{Range:'bytes=4-7'});
+  assert.equal(part.status,206);
+  assert.equal(await part.text(),'ftyp');
+  assert.equal((await call('sources/'+attached.id,'GET',undefined,other.token)).status,404);
+  const edit = {...payload,operationId:randomUUID(),baseRevision:1,draft:{...payload.draft,title:'Thursday review'}};
+  const receipt = await (await call('sessions/'+id,'PATCH',edit,second.token)).json();
+  assert.equal(receipt.revision,2);
+  assert.deepEqual(await (await call('sessions/'+id,'PATCH',edit,phone.token)).json(),receipt);
+  assert.equal((await call('sessions/'+id,'PATCH',{...edit,operationId:randomUUID()},phone.token)).status,409);
+  assert.equal((await (await call('sessions/'+id,'GET',undefined,phone.token)).json()).draft.title,'Thursday review');
+  assert.equal((await call('devices/'+phone.deviceId,'DELETE',undefined,second.token)).status,200);
+  assert.equal((await call('me','GET',undefined,phone.token)).status,401);
+  assert.equal((await call('auth/signout','POST',{},second.token)).status,200);
+  assert.equal((await call('sessions','GET',undefined,second.token)).status,401);
+  const recovered = await enter(email,'Replacement phone');
+  assert.equal((await (await call('sessions','GET',undefined,recovered.token)).json())[0].id,id);
+});

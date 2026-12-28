@@ -38,6 +38,7 @@ data class SessionDraft(
     val title: String,
     val schedule: VenueSchedule,
     val markers: List<Marker>,
+    val playbackNotes: List<PlaybackNote>? = null,
 )
 
 @Serializable
@@ -60,4 +61,12 @@ data class Receipt(
 @Serializable
 data class Problem(
     val code: String,
+)
+
+@Serializable
+data class PlaybackNote(
+    val id: String,
+    val sourceId: String,
+    val playbackUs: Long,
+    val text: String,
 )

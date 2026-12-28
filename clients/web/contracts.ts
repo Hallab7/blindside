@@ -30,6 +30,7 @@ export interface SessionDraft {
   title: string;
   schedule: VenueSchedule;
   markers: Marker[];
+  playbackNotes?: PlaybackNote[];
 }
 
 export interface CreateSession {
@@ -49,4 +50,11 @@ export interface Receipt {
 
 export interface Problem {
   code: "invalid_request" | "unsupported_schema" | "operation_conflict" | "unauthenticated" | "unavailable" | "quota_exceeded";
+}
+
+export interface PlaybackNote {
+  id: string;
+  sourceId: string;
+  playbackUs: number;
+  text: string;
 }

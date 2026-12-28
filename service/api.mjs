@@ -1,0 +1,110 @@
+import { createReadStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
+import { RequestProblem } from '../src/contracts.mjs';
+import { readJson } from './http.mjs';
+import { createSession } from './sessions.mjs';
+import { requestCode, confirmCode, currentDevice, devices, revokeDevice } from './identity.mjs';
+import { listSessions, getSession, editSession, attachClip, privateClip } from './workspace.mjs';
+
+function presentedToken(req, name) {
+  if (req.headers.authorization) return /^Bearer ([\w-]+)$/.exec(req.headers.authorization)?.[1];
+  return req.headers.cookie?.split(';').map(part => part.trim()).find(part => part.startsWith(name + '='))?.slice(name.length + 1);
+}
+
+async function readClip(req) {
+  const chunks = [];
+  let count = 0;
+  for await (const chunk of req) {
+    count += chunk.length;
+    if (count > 32 * 1024 * 1024) throw new RequestProblem('quota_exceeded', 413);
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, count);
+}
+
+async function serveClip(req, res, clip) {
+  const headers = { 'Content-Type': clip.type, 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff' };
+  let start = 0, end = clip.size - 1;
+  if (req.headers.range) {
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+    if (range && range[1]) {
+      start = Number(range[1]);
+      if (range[2]) end = Math.min(Number(range[2]), end);
+    } else if (range && range[2]) start = Math.max(0, clip.size - Number(range[2]));
+    else start = clip.size;
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end) {
+      res.writeHead(416, { 'Content-Range': 'bytes */' + clip.size });
+      res.end();
+      return;
+    }
+    headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + clip.size;
+  }
+  res.writeHead(req.headers.range ? 206 : 200, { ...headers, 'Content-Length': end - start + 1 });
+  await pipeline(createReadStream(clip.path, { start, end }), res);
+}
+
+export function applicationApi({ pool, config, deliver, origin }) {
+  const cookie = 'blindside_' + config.profile;
+  const secure = new URL(origin).protocol === 'https:' ? '; Secure' : '';
+  const sessionCookie = (token, seconds) => cookie + '=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + seconds + secure;
+  return async (req, res) => {
+    const path = req.url.split('?')[0];
+    const method = req.method;
+    const send = (status, data) => {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(data));
+    };
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    try {
+      if (method !== 'GET' && req.headers.origin && req.headers.origin !== origin) throw new RequestProblem('unavailable', 403);
+      if (path === '/v1/auth/challenges' && method === 'POST') {
+        return send(202, await requestCode(pool, deliver, await readJson(req), req.socket.remoteAddress ?? 'local'));
+      }
+      if (path === '/v1/auth/confirm' && method === 'POST') {
+        const input = await readJson(req);
+        const device = await confirmCode(pool, input);
+        if (!device) throw new RequestProblem('unauthenticated', 401);
+        if (input.client === 'native') return send(200, device);
+        res.setHeader('Set-Cookie', sessionCookie(device.token, 30 * 86400));
+        return send(200, { accountId: device.accountId, deviceId: device.deviceId });
+      }
+      const actor = await currentDevice(pool, presentedToken(req, cookie));
+      if (!actor) throw new RequestProblem('unauthenticated', 401);
+      const owner = actor.accountId;
+      if (path === '/v1/me' && method === 'GET') return send(200, actor);
+      if (path === '/v1/devices' && method === 'GET') return send(200, await devices(pool, owner));
+      if (path === '/v1/auth/signout' && method === 'POST') {
+        await revokeDevice(pool, owner, actor.deviceId);
+        res.setHeader('Set-Cookie', sessionCookie('', 0));
+        return send(200, { signedOut: true });
+      }
+      if (path.startsWith('/v1/devices/') && method === 'DELETE') {
+        await revokeDevice(pool, owner, path.slice('/v1/devices/'.length));
+        return send(200, { revoked: true });
+      }
+      if (path === '/v1/sessions' && method === 'GET') return send(200, await listSessions(pool, owner));
+      if (path === '/v1/sessions' && method === 'POST') {
+        const result = await createSession(pool, owner, await readJson(req));
+        return send(result.status, result.receipt);
+      }
+      const session = /^\/v1\/sessions\/([^/]+)(\/sources)?$/.exec(path);
+      if (session && !session[2]) {
+        if (method === 'GET') return send(200, await getSession(pool, owner, session[1]));
+        if (method === 'PATCH') return send(200, await editSession(pool, owner, session[1], await readJson(req)));
+      }
+      if (session?.[2] && method === 'POST') {
+        await getSession(pool, owner, session[1]);
+        if (req.headers['x-footage-grant'] !== 'private-owner') throw new RequestProblem('invalid_request', 400);
+        return send(200, await attachClip(pool, config.storage, owner, session[1], req.headers['idempotency-key'], req.headers['content-type'], await readClip(req)));
+      }
+      const source = /^\/v1\/sources\/([^/]+)$/.exec(path);
+      if (source && method === 'GET') return await serveClip(req, res, await privateClip(pool, config.storage, owner, source[1]));
+      throw new RequestProblem('unavailable', 404);
+    } catch (error) {
+      if (res.headersSent || res.destroyed) return;
+      if (error instanceof RequestProblem) send(error.status, { code: error.code });
+      else send(503, { code: 'unavailable' });
+    }
+  };
+}

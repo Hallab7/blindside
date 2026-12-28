@@ -30,6 +30,7 @@ struct SessionDraft: Codable, Equatable {
     let title: String
     let schedule: VenueSchedule
     let markers: [Marker]
+    let playbackNotes: [PlaybackNote]?
 }
 
 struct CreateSession: Codable, Equatable {
@@ -49,4 +50,11 @@ struct Receipt: Codable, Equatable {
 
 struct Problem: Codable, Equatable {
     let code: String
+}
+
+struct PlaybackNote: Codable, Equatable {
+    let id: String
+    let sourceId: String
+    let playbackUs: Int64
+    let text: String
 }

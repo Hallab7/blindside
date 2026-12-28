@@ -5,6 +5,7 @@ import { validateSessionCommand, RequestProblem } from '../src/contracts.mjs';
 export async function createSession(pool, principal, input) {
   if (!principal) throw new RequestProblem('unauthenticated', 401);
   const command = validateSessionCommand(input);
+  if (command.draft.playbackNotes?.length) throw new RequestProblem('invalid_request', 400);
   const client = await pool.connect();
   try {
     await client.query('BEGIN');

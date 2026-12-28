@@ -21,7 +21,7 @@ try{
   }
   await page.goto('/app/library');
   await page.waitForURL(url => url.pathname==='/login' && url.searchParams.get('next')==='/app/library');
-  await login(page,'quality-'+randomUUID()+'@example.test',config.storage);
+  await login(page,'quality'+randomUUID().replaceAll('-','')+'@example.test',config.storage);
   await page.waitForURL('**/app/library');
   for(const path of ['/','/support','/app','/app/preparation','/app/practice','/app/schedule','/app/account','/app/library','/app/teams','/app/studio','/app/contributions']){
     await page.setViewportSize({width:390,height:844});

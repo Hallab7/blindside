@@ -349,6 +349,9 @@ button {
 .guide-page .row { margin-top: 32px; }
 .site-footer { border-top: 1px solid var(--line); padding-block: 28px; }
 .site-footer nav { display: flex; flex-wrap: wrap; }
+.workspace { overflow-wrap: anywhere; }
+.workspace-grid > * { min-width: 0; }
+.workspace select, .workspace img { max-width: 100%; }
 .notebook-nav {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));

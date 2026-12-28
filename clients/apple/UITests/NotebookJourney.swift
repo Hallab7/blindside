@@ -48,18 +48,20 @@ final class NotebookJourney: XCTestCase {
         XCTAssertTrue(app.buttons["Import from Files"].waitForExistence(timeout: 15))
         app.buttons["Check camera access"].tap()
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let denial = system.alerts.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Don")).first
+        let denial = system.alerts.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Don")).firstMatch
         if denial.waitForExistence(timeout: 4) { denial.tap() }
         XCTAssertTrue(app.staticTexts["You can still import your clip from Files."].waitForExistence(timeout: 15))
         let consent = app.switches.firstMatch
         XCTAssertTrue(consent.exists)
-        consent.tap()
+        consent.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["Import from Files"].isEnabled)
         app.buttons["Import from Files"].tap()
         try pickTrainingFile(app, location: isPad ? "On My iPad" : "On My iPhone")
         XCTAssertTrue(app.buttons["Open recording 1"].waitForExistence(timeout: 25))
         if isPad {
             // This is the phone's earlier session on the same account and PostgreSQL service.
             app.buttons["Sunday match"].tap()
+            XCTAssertTrue(app.staticTexts["Sunday match"].waitForExistence(timeout: 20))
             XCTAssertTrue(app.buttons["Open recording 1"].waitForExistence(timeout: 20))
         }
         app.buttons["Open recording 1"].tap()
@@ -82,7 +84,10 @@ final class NotebookJourney: XCTestCase {
             if !entry("Training files").exists && entry(location).waitForExistence(timeout: 5) { entry(location).tap() }
             if entry("Training files").waitForExistence(timeout: 8) { entry("Training files").tap() }
         }
-        XCTAssertTrue(file.waitForExistence(timeout: 10), "The generated recording must appear in the system Files picker.")
+        let available = app.buttons.allElementsBoundByIndex.map(\.label).filter {
+            !$0.contains("@") && $0.count < 55
+        }
+        XCTAssertTrue(file.waitForExistence(timeout: 10), "Files picker buttons: " + available.joined(separator: ", "))
         file.tap()
         if app.buttons["Open"].waitForExistence(timeout: 2) { app.buttons["Open"].tap() }
     }

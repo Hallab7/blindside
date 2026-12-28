@@ -2,8 +2,15 @@ import Link from 'next/link';
 import { readForPage } from '../../../lib/private-api';
 import Schedule from './schedule';
 import Reminders from './reminders';
-export default async function Page(){
+export default async function Page() {
   const privateRead = readForPage('/app/schedule');
-  const [data,me]=await Promise.all([privateRead('schedule'),privateRead('me')]);
-  return <main className="workspace shell stack" id="main"><Link href="/app">← My sessions</Link><h1>Schedule and inbox</h1><Schedule initial={data} device={me.deviceId}/><Reminders initial={await privateRead('reminders')} /></main>;
+  const [data, me] = await Promise.all([privateRead('schedule'), privateRead('me')]);
+  return (
+    <main className="workspace shell stack" id="main">
+      <Link href="/app">← My sessions</Link>
+      <h1>Schedule and inbox</h1>
+      <Schedule initial={data} device={me.deviceId} />
+      <Reminders initial={await privateRead('reminders')} />
+    </main>
+  );
 }

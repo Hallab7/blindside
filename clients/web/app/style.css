@@ -281,6 +281,62 @@ input[type='checkbox'] {
 button {
   justify-self: start;
 }
+.workspace :where(button:not(.primary, .secondary, .text-btn), summary) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #82928a;
+  border-radius: 6px;
+  background: #fbfcf6;
+  color: #18362a;
+  font: 600 0.94rem/1.35 system-ui;
+  cursor: pointer;
+}
+.workspace summary { display: list-item; width: fit-content; align-content: center; }
+.workspace details[open] > summary { margin-bottom: 12px; }
+.workspace :where(button:not(.primary, .secondary, .text-btn), summary):hover {
+  background: #e8efdf;
+  border-color: #496456;
+}
+.workspace button:disabled { opacity: 0.6; cursor: default; }
+.workspace fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.workspace legend { padding-inline: 5px; font-weight: 650; }
+.workspace select {
+  min-width: 0;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #84938c;
+  border-radius: 5px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+.workspace label:has(> input:is([type='radio'], [type='checkbox'])) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 500;
+}
+.workspace input:is([type='radio'], [type='checkbox']) {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  flex: none;
+  accent-color: #27513e;
+}
+.workspace :where(button, summary, select, textarea, input):focus-visible {
+  outline: 3px solid #39765a;
+  outline-offset: 3px;
+}
 .muted,
 .meta {
   color: var(--muted);

@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 @main
 struct BlindsideApp: App {
     var body: some Scene {
-        WindowGroup { NotebookView() }
+        WindowGroup(id:"notebook") { NotebookView() }
     }
 }
 
@@ -16,6 +16,7 @@ struct NotebookView: View {
     @State private var consent = false
     @State private var choosingFile = false
     @State private var recording = false
+    @Environment(\.openWindow) private var openWindow
     @State private var restoredLibrary = false
     @Environment(\.horizontalSizeClass) private var width
 
@@ -79,6 +80,7 @@ struct NotebookView: View {
         VStack(alignment: .leading, spacing: 18) {
             Text(store.email).foregroundStyle(.secondary)
             NavigationLink("Decisions and field practice") { TrainingView(store:store) }
+            if width == .regular { Button("Open another notebook window") { openWindow(id:"notebook") } }
             Text("Your sessions").font(.title.bold())
             TextField("Session title",text:Binding(get:{store.pendingTitle},set:{store.updateTitle($0)})).textFieldStyle(.roundedBorder)
             Button("Create session") { store.perform { try await store.create() } }

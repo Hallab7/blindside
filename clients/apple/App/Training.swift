@@ -110,7 +110,7 @@ struct TrainingView: View {
                             }
                             TextField("Private reflection",text:$reflection,axis:.vertical)
                             Button("Save reflection") { store.perform { try await store.send("lessons/" + lesson.id + "/reflection",["text":reflection]); store.message="Reflection saved." } }
-                            Divider()
+                            if width == .regular { TabletFrameStudy(store:store,lesson:lesson,angle:angle) }
                         } else {
                             Button("Show me anyway · rehearsal") { store.perform { try await store.send("lessons/" + lesson.id + "/pass",[:]); try await openLesson(lesson.id) } }
                         }

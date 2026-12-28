@@ -11,6 +11,8 @@ import pg from 'pg';
 import { migrate } from '../service/bootstrap.mjs';
 import { applicationApi } from '../service/api.mjs';
 import { exerciseAudience } from './team-audience.mjs';
+import { exerciseIngest } from './match-ingest.mjs';
+import { processNextReview } from '../service/review-media.mjs';
 
 test('enroll, recover, revoke, edit and retrieve a private original recording', async (t) => {
   const schema = 'account_' + randomUUID().replaceAll('-', '');
@@ -143,7 +145,11 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   assert.notDeepEqual(movie,cameraFixture);
   assert.equal((await call(contribution,'POST',{action:'accept'},phone.token)).status,200);
   assert.equal((await call('sources/'+claimed.receipt,'GET',undefined,phone.token)).status,200);
+  const job=await (await call('review-jobs','POST',{sourceId:claimed.receipt},phone.token)).json();
+  assert.equal(job.state,'queued');
   assert.equal((await call(contribution,'POST',{action:'shorten',expiresAt:new Date(Date.now()-100).toISOString()},other.token)).status,200);
+  await processNextReview(pool,storage);
+  assert.equal((await pool.query('SELECT state FROM review_jobs WHERE id=$1',[job.id])).rows[0].state,'blocked');
   assert.equal((await call('sources/'+claimed.receipt,'GET',undefined,phone.token)).status,404);
   assert.equal((await call(contribution,'POST',{action:'withdraw'},other.token)).status,200);
   assert.equal((await pool.query('SELECT private_movie FROM camera_contributions WHERE id=$1',[claimed.receipt])).rows[0].private_movie,null);
@@ -153,6 +159,7 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   assert.equal((await call(claim, 'POST', {}, other.token)).status, 404);
   assert.equal((await call('sessions/' + id, 'GET', undefined, other.token)).status, 404);
   const clip = await readFile('clients/web/public/training-pass.mp4');
+  await exerciseIngest({call,origin,id,phone,other,clip});
   const uploadId = randomUUID();
   const upload = () =>
     fetch(origin + '/v1/sessions/' + id + '/sources', {
@@ -169,6 +176,13 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   assert.equal(first.status, 200);
   const attached = await first.json();
   await exerciseAudience({pool,call,host:phone,team:club.id,source:attached.id,terms});
+  const prepared=await (await call('review-jobs','POST',{sourceId:attached.id},phone.token)).json();
+  assert.equal(await processNextReview(pool,storage),true);
+  const indexed=await (await call('review-jobs/'+prepared.id,'GET',undefined,phone.token)).json();
+  assert.equal(indexed.state,'ready');
+  const frames=(await (await call('review-jobs/'+prepared.id+'/frames.txt','GET',undefined,phone.token)).text()).trim().split('\n');
+  assert.equal(frames.length,Number(indexed.frameCount));
+  for(const asset of ['360.mp4','720.mp4']) assert.equal((await call('review-jobs/'+prepared.id+'/'+asset,'GET',undefined,phone.token)).status,200);
   const object = join(storage, 'originals', phone.accountId, createHash('sha256').update(clip).digest('hex'));
   await rm(object);
   assert.deepEqual(await (await upload()).json(), attached);

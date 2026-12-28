@@ -20,7 +20,7 @@ export async function getSession(pool, owner, id) {
   ]);
   if (!result.rowCount) throw new RequestProblem('unavailable', 404);
   const sources = await pool.query(
-    'SELECT id,origin,content_type AS "contentType",byte_count::int AS "byteCount" FROM notebook_sources WHERE owner_id=$1 AND session_id=$2 ORDER BY created_at,id',
+    'SELECT id,origin,content_type AS "contentType",byte_count::float8 AS "byteCount" FROM notebook_sources WHERE owner_id=$1 AND session_id=$2 ORDER BY created_at,id',
     [owner, id],
   );
   const record=result.rows[0];

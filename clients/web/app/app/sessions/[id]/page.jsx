@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { privateRead } from '../../../../lib/private-api';
 import Editor from './editor';
+import MatchControls from './match-controls';
 import ShareRange from './share-range';
 import Contributions from '../../contributions/contributions';
 
@@ -16,6 +17,7 @@ export default async function SessionPage({ params }) {
       <h1>{session.draft.title}</h1>
       <p className="lede">{session.draft.schedule.localDate} · Private session</p>
       <Editor session={session} />
+      <MatchControls sessionId={id} owner={actor.accountId} initial={await privateRead('sessions/'+encodeURIComponent(id)+'/timeline')} />
       <ShareRange owner={actor.accountId} session={session} teams={spaces.filter(s=>s.kind==='team' && s.role!=='player')} />
       <Contributions host initial={await privateRead('sessions/'+encodeURIComponent(id)+'/contributions')} />
     </main>

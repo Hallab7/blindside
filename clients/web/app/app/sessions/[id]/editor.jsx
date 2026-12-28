@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import Invite from './invite';
+import ReviewQuality from './review-quality';
 
 export default function Editor({ session }) {
   const [title, setTitle] = useState(session.draft.title);
@@ -67,6 +68,7 @@ export default function Editor({ session }) {
     <div className="workspace-grid">
       <section className="stack">
         <h2>Footage</h2>
+        {source && <ReviewQuality key={source} source={source} />}
         {source ? (
           <>
             <video

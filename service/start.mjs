@@ -11,6 +11,26 @@ process.env.BLINDSIDE_PORT = String(config.port);
 const origin = process.env.BLINDSIDE_ORIGIN ?? 'http://127.0.0.1:' + config.port;
 const deliver = codeDelivery(config);
 const pool = await openEnvironment(config);
+const {expireUploads}=await import('./uploads.mjs');
+const {processNextReview,purgeRevokedReviews}=await import('./review-media.mjs');
+let workerBusy=false;
+const worker=setInterval(async()=>{
+  if(workerBusy) return;
+  workerBusy=true;
+  try{await processNextReview(pool,config.storage);}
+  catch {console.error('Media worker will retry.');}
+  finally{workerBusy=false;}
+},3000);
+worker.unref();
+async function cleanupExpired() {
+  await expireUploads(pool,config.storage);
+  await purgeRevokedReviews(pool,config.storage);
+  await pool.query("UPDATE camera_contributions SET state='withdrawn',private_movie=NULL WHERE private_movie IS NOT NULL AND expires_at<=now()");
+  await pool.query('UPDATE team_reviews SET movie=NULL WHERE movie IS NOT NULL AND expires_at<=now()');
+}
+await cleanupExpired();
+const cleanupTimer=setInterval(()=>cleanupExpired().catch(()=>console.error('Expired media cleanup will retry.')),3600000);
+cleanupTimer.unref();
 const app = next({
   dev: process.argv.includes('--dev'),
   dir: resolve('clients/web'),

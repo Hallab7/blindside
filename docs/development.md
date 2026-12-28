@@ -61,6 +61,12 @@ Teams and invitations opens the roster and private offers for the signed-in acco
 
 For camera contributions, install FFmpeg with libx264 on the service host and put it on PATH, or set `BLINDSIDE_FFMPEG` to its executable. Each invitation is scoped to a recipient, session, period and camera angle. The contributor approves a range and expiry, and chooses whether to include audio. The local service renders just that range for the host. Accepted contributions are available in the original notebook. Withdrawing removes the service copy and its playback access.
 
+## Full recordings and review media
+
+Inside a session, **Import a full recording** accepts a private MP4, MOV or WebM up to 20 GiB and 180 minutes. Select the same file after a pause to resume verified 4 MiB parts. The service inspects the assembled movie before attaching it. The timeline supports separate period clocks, attacking direction, marker correction and undo. Camera capture in a supported browser retains local fragments for later import.
+
+**Prepare review copies** queues silent 360p and 720p previews and a source-frame timestamp index. FFmpeg is required on the service host. The worker uses the packaged FFprobe by default. `BLINDSIDE_FFPROBE` can select a compatible system installation. Reopening review media checks the current source grant. Unfinished uploads expire after 48 hours of inactivity.
+
 ## Android and browser handoff
 
 Start the same verification service and an Android emulator with an English system UI. Set `ANDROID_HOME` to the SDK directory. Build the verification APK with `:app:assembleVerificationDebug` and install it with `adb -s emulator-5554 install -r clients/android/app/build/outputs/apk/verification/debug/app-verification-debug.apk`. Set `BLINDSIDE_EMULATOR` if the emulator has a different serial.

@@ -8,6 +8,9 @@ import { cameraList, cameraAction, cameraUpload, cameraPreview } from './contrib
 import { readBody, readJson } from './http.mjs';
 import { availableReviews, publishTeamReview, reviewMovie, withdrawReview } from './team-reviews.mjs';
 import { createSession } from './sessions.mjs';
+import { matchTimeline, changeTimeline } from './match.mjs';
+import { enqueueReview, reviewAsset } from './review-media.mjs';
+import { beginUpload, uploadStatus, putPart, finishUpload, partSize } from './uploads.mjs';
 import { requestCode, confirmCode, currentDevice, devices, revokeDevice } from './identity.mjs';
 import { listSessions, getSession, editSession, attachClip, privateClip } from './workspace.mjs';
 
@@ -85,6 +88,22 @@ export function applicationApi({ pool, config, deliver, origin }) {
         throw new RequestProblem('operation_conflict', 409);
       }
       if (path === '/v1/me' && method === 'GET') return send(200, actor);
+      if (path==='/v1/review-jobs' && method==='POST') return send(200,await enqueueReview(pool,owner,(await readJson(req)).sourceId));
+      const reviewJob=/^\/v1\/review-jobs\/([^/]+)(?:\/(360\.mp4|720\.mp4|frames\.txt))?$/.exec(path);
+      if(reviewJob && method==='GET'){
+        const asset=await reviewAsset(pool,config.storage,owner,reviewJob[1],reviewJob[2]);
+        if(reviewJob[2]) return await serveClip(req,res,asset);
+        return send(200,asset);
+      }
+      if (path==='/v1/uploads' && method==='POST') return send(200,await beginUpload(pool,owner,await readJson(req)));
+      const transfer=/^\/v1\/uploads\/([^/]+)(?:\/(complete|parts\/(\d+)))?$/.exec(path);
+      if(transfer && !transfer[2] && method==='GET') return send(200,await uploadStatus(pool,owner,transfer[1]));
+      if(transfer?.[2]==='complete' && method==='POST') return send(200,await finishUpload(pool,config.storage,owner,transfer[1]));
+      if(transfer?.[3] && method==='PUT') return send(200,await putPart(pool,config.storage,owner,transfer[1],Number(transfer[3]),
+        req.headers['x-part-sha256'],await readBody(req,partSize,'quota_exceeded')));
+      const timeline=/^\/v1\/sessions\/([^/]+)\/timeline$/.exec(path);
+      if(timeline && method==='GET') return send(200,await matchTimeline(pool,owner,timeline[1]));
+      if(timeline && method==='POST') return send(200,await changeTimeline(pool,owner,timeline[1],await readJson(req)));
       if (path==='/v1/team-reviews' && method==='GET') return send(200,await availableReviews(pool,owner));
       if (path==='/v1/team-reviews' && method==='POST') return send(200,await publishTeamReview(pool,config.storage,owner,await readJson(req)));
       const review=/^\/v1\/team-reviews\/([^/]+)(\/movie)?$/.exec(path);

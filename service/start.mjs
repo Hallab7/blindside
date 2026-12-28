@@ -11,6 +11,8 @@ process.env.BLINDSIDE_PORT = String(config.port);
 const origin = process.env.BLINDSIDE_ORIGIN ?? 'http://127.0.0.1:' + config.port;
 const deliver = codeDelivery(config);
 const pool = await openEnvironment(config);
+const {reconcileRemovals}=await import('./removal.mjs');
+await reconcileRemovals(pool,config.storage);
 const {expireUploads}=await import('./uploads.mjs');
 const {processNextReview,purgeRevokedReviews}=await import('./review-media.mjs');
 const {prepareNext}=await import('./preparation.mjs');

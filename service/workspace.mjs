@@ -7,7 +7,10 @@ export const validId = (value) =>
   typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
 export async function listSessions(pool, owner) {
   const result = await pool.query(
-    'SELECT id,revision::int,draft FROM sessions WHERE owner_id=$1 ORDER BY id',
+    `SELECT s.id,s.revision::int,CASE WHEN s.draft ? 'playbackNotes' THEN jsonb_set(s.draft,'{playbackNotes}',
+      coalesce((SELECT jsonb_agg(n.note ORDER BY n.ord) FROM jsonb_array_elements(s.draft->'playbackNotes') WITH ORDINALITY n(note,ord)
+        JOIN notebook_sources src ON src.id::text=n.note->>'sourceId' AND src.session_id=s.id),'[]'::jsonb)) ELSE s.draft END AS draft
+      FROM sessions s WHERE s.owner_id=$1 ORDER BY s.id`,
     [owner],
   );
   return result.rows;
@@ -158,12 +161,12 @@ export async function attachClip(pool, storage, owner, id, operationId, type, by
 export async function privateClip(pool, storage, owner, id) {
   if (!validId(id)) throw new RequestProblem('unavailable', 404);
   const result = await pool.query(
-    'SELECT digest,content_type,byte_count FROM session_sources WHERE id=$1 AND owner_id=$2',
+    'SELECT digest,content_type,byte_count FROM session_sources s WHERE id=$1 AND owner_id=$2 AND EXISTS(SELECT 1 FROM notebook_sources n WHERE n.id=s.id)',
     [id, owner],
   );
   if (!result.rowCount) {
     const camera=await pool.query(`SELECT private_movie AS bytes FROM camera_contributions
-      WHERE id=$1 AND host_id=$2 AND state='accepted' AND expires_at>now()`,[id,owner]);
+      WHERE id=$1 AND host_id=$2 AND state='accepted' AND expires_at>now() AND EXISTS(SELECT 1 FROM notebook_sources n WHERE n.id=$1)`,[id,owner]);
     if (!camera.rowCount) throw new RequestProblem('unavailable',404);
     const bytes=camera.rows[0].bytes;
     return {bytes,type:'video/mp4',size:bytes.length};

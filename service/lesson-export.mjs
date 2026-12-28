@@ -9,7 +9,8 @@ export async function exportLesson(pool,actor,id) {
   async function ownedAssets() {
     const result=await pool.query(`SELECT l.command,l.approach,l.reveal,l.angle_b FROM lessons l
       JOIN session_sources s ON s.id=l.source_id AND s.owner_id=l.author_id::text
-      WHERE l.id=$1 AND l.author_id=$2 AND l.team_review_id IS NULL AND (l.source_b IS NULL OR EXISTS
+      WHERE l.id=$1 AND l.author_id=$2 AND l.team_review_id IS NULL AND EXISTS(SELECT 1 FROM notebook_sources n WHERE n.id=s.id)
+      AND NOT EXISTS(SELECT 1 FROM reported_sources h WHERE h.source_id=l.source_b) AND (l.source_b IS NULL OR EXISTS
       (SELECT 1 FROM session_sources b WHERE b.id=l.source_b AND b.owner_id=l.author_id::text))`,[id,actor]);
     if(!result.rowCount) throw new RequestProblem('unavailable',404);
     return result.rows[0];

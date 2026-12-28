@@ -95,7 +95,7 @@ export async function cameraUpload(pool,storage,account,id,read) {
 export async function cameraPreview(pool,account,id) {
   if (!validId(id)) missing();
   const result=await pool.query(`SELECT private_movie AS bytes FROM camera_contributions WHERE id=$1
-    AND (host_id=$2 OR contributor_id=$2) AND expires_at>now() AND state IN ('pending','accepted')`,[id,account]);
+    AND (host_id=$2 OR contributor_id=$2) AND expires_at>now() AND state IN ('pending','accepted') AND NOT EXISTS(SELECT 1 FROM reported_sources WHERE source_id=$1)`,[id,account]);
   if (!result.rowCount) missing();
   const bytes=result.rows[0].bytes;
   return {bytes,type:'video/mp4',size:bytes.length};

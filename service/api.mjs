@@ -12,6 +12,7 @@ import {boxPart,boxWrite,transcribe,availablePartners} from './partners.mjs';
 import {checkpoint,rehearsalPack,syncReflection} from './continuity.mjs';
 import {timer,scheduleHome,saveSchedule,inboxAction} from './schedule.mjs';
 import {fileReport} from './support.mjs';
+import {accountHistory,closeAccount,rememberWithdrawal} from './removal.mjs';
 import {exportLesson} from './lesson-export.mjs';
 import { availableReviews, publishTeamReview, reviewMovie, withdrawReview } from './team-reviews.mjs';
 import { createSession } from './sessions.mjs';
@@ -90,7 +91,7 @@ export function applicationApi({ pool, config, deliver, origin }) {
         res.setHeader('Set-Cookie', sessionCookie(device.token, 30 * 86400));
         return send(200, { accountId: device.accountId, deviceId: device.deviceId });
       }
-      if(path==='/v1/support' && method==='POST')return send(201,await fileReport(pool,await readJson(req)));
+      if(path==='/v1/support' && method==='POST')return send(201,await fileReport(pool,await readJson(req),config.storage));
       const decline=/^\/v1\/invitations\/([^/]+)\/decline$/.exec(path);
       if(decline && method==='POST'){
         if(/^[a-f0-9-]{36}$/i.test(decline[1]))await pool.query('UPDATE session_invitations SET cancelled=true WHERE id::text=$1 AND claimed_by IS NULL',[decline[1]]);
@@ -103,6 +104,10 @@ export function applicationApi({ pool, config, deliver, origin }) {
         throw new RequestProblem('operation_conflict', 409);
       }
       if (path === '/v1/me' && method === 'GET') return send(200, actor);
+      if(path==='/v1/account/history' && method==='GET'){
+        res.setHeader('Content-Disposition','attachment; filename="blindside-history.json"');return send(200,await accountHistory(pool,owner));
+      }
+      if(path==='/v1/account/close' && method==='POST')return send(200,await closeAccount(pool,config.storage,actor,await readJson(req)));
       if(path==='/v1/schedule' && method==='GET')return send(200,await scheduleHome(pool,actor));
       if(path==='/v1/schedule' && method==='POST')return send(200,await saveSchedule(pool,owner,await readJson(req)));
       if(path==='/v1/inbox' && method==='POST')return send(200,await inboxAction(pool,actor,await readJson(req)));
@@ -168,7 +173,9 @@ export function applicationApi({ pool, config, deliver, origin }) {
       if (path==='/v1/team-reviews' && method==='POST') return send(200,await publishTeamReview(pool,config.storage,owner,await readJson(req)));
       const review=/^\/v1\/team-reviews\/([^/]+)(\/movie)?$/.exec(path);
       if (review?.[2] && method==='GET') return await serveClip(req,res,await reviewMovie(pool,owner,review[1]));
-      if (review && !review[2] && method==='DELETE') return send(200,await withdrawReview(pool,owner,review[1]));
+      if (review && !review[2] && method==='DELETE') {
+        const receipt=await withdrawReview(pool,owner,review[1]);await rememberWithdrawal(pool,config.storage,'review',review[1]);return send(200,receipt);
+      }
       if (path === '/v1/team-offers' && method === 'GET') return send(200, await offers(pool,actor.email));
       const offer = /^\/v1\/team-offers\/([^/]+)\/accept$/.exec(path);
       if (offer && method === 'POST') return send(200, await joinTeam(pool,actor,offer[1]));
@@ -192,7 +199,10 @@ export function applicationApi({ pool, config, deliver, origin }) {
       const incoming=/^\/v1\/sessions\/([^/]+)\/contributions$/.exec(path);
       if (incoming && method==='GET') return send(200,await cameraList(pool,owner,incoming[1]));
       const camera=/^\/v1\/contributions\/([^/]+)(\/movie)?$/.exec(path);
-      if (camera && method==='POST' && !camera[2]) return send(200,await cameraAction(pool,owner,camera[1],await readJson(req)));
+      if (camera && method==='POST' && !camera[2]){
+        const input=await readJson(req),receipt=await cameraAction(pool,owner,camera[1],input);
+        if(input.action==='withdraw')await rememberWithdrawal(pool,config.storage,'camera',camera[1]);return send(200,receipt);
+      }
       if (camera?.[2] && method==='GET') return await serveClip(req,res,await cameraPreview(pool,owner,camera[1]));
       if (camera?.[2] && method==='PUT') return send(200,await cameraUpload(pool,config.storage,owner,camera[1],
         ()=>readBody(req,32*1024*1024,'quota_exceeded')));

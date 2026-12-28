@@ -8,9 +8,9 @@ const run = promisify(execFile);
 export async function renderRange(storage, bytes, terms) {
   const folder = await mkdtemp(join(storage,'range-'));
   try {
-    const input = join(folder,'input.media');
+    const input = typeof bytes==='string'?bytes:join(folder,'input.media');
     const output = join(folder,'review.mp4');
-    await writeFile(input, bytes, {mode:0o600});
+    if(typeof bytes!=='string') await writeFile(input, bytes, {mode:0o600});
     const args = ['-nostdin','-v','error','-protocol_whitelist','file',
       '-format_whitelist','mov,matroska,webm','-i',input,'-ss',String(terms.startMs/1000),
       '-t',String((terms.endMs-terms.startMs)/1000),'-map','0:v:0','-map_metadata','-1','-map_chapters','-1',

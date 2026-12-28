@@ -13,6 +13,7 @@ import { applicationApi } from '../service/api.mjs';
 import { exerciseAudience } from './team-audience.mjs';
 import { exerciseIngest } from './match-ingest.mjs';
 import { processNextReview } from '../service/review-media.mjs';
+import { exerciseDecision } from './decision-journey.mjs';
 
 test('enroll, recover, revoke, edit and retrieve a private original recording', async (t) => {
   const schema = 'account_' + randomUUID().replaceAll('-', '');
@@ -160,6 +161,10 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   assert.equal((await call('sessions/' + id, 'GET', undefined, other.token)).status, 404);
   const clip = await readFile('clients/web/public/training-pass.mp4');
   await exerciseIngest({call,origin,id,phone,other,clip});
+  if(process.env.BLINDSIDE_LONG_TEST_MOVIE) {
+    const {longUpload}=await import('./long-upload.mjs');
+    await longUpload({path:process.env.BLINDSIDE_LONG_TEST_MOVIE,origin,call,phone,id});
+  }
   const uploadId = randomUUID();
   const upload = () =>
     fetch(origin + '/v1/sessions/' + id + '/sources', {
@@ -175,6 +180,7 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   const first = await upload();
   assert.equal(first.status, 200);
   const attached = await first.json();
+  await exerciseDecision({call,source:attached.id,phone,other});
   await exerciseAudience({pool,call,host:phone,team:club.id,source:attached.id,terms});
   const prepared=await (await call('review-jobs','POST',{sourceId:attached.id},phone.token)).json();
   assert.equal(await processNextReview(pool,storage),true);

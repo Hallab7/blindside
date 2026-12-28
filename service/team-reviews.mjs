@@ -16,7 +16,7 @@ export async function publishTeamReview(pool,storage,owner,input) {
     throw new RequestProblem('invalid_request',400);
   const terms=filmingTerms(input.terms,'named-team-recipients');
   const ordered=[...recipients].sort();
-  const command={...terms,recipients:ordered};
+  const command={...terms,recipients:ordered,phaseLimited:input.phaseLimited===true};
   async function requireAuthor(client) {
     const allowed=await client.query(`SELECT 1 FROM team_memberships m JOIN session_sources s ON s.owner_id=m.account_id::text
       WHERE s.id=$1 AND m.account_id=$2 AND m.workspace_id=$3 AND m.role IN ('manager','coach')`,[sourceId,owner,teamId]);
@@ -51,14 +51,15 @@ export async function publishTeamReview(pool,storage,owner,input) {
 }
 
 export async function availableReviews(pool,account) {
-  return (await pool.query(`SELECT id,title,expires_at AS "expiresAt" FROM available_team_reviews
-    WHERE account_id=$1 ORDER BY expires_at,id`,[account])).rows;
+  return (await pool.query(`SELECT a.id,a.title,a.expires_at AS "expiresAt" FROM available_team_reviews a
+    JOIN team_reviews r ON r.id=a.id WHERE a.account_id=$1 AND NOT coalesce((r.terms->>'phaseLimited')::boolean,false)
+    ORDER BY a.expires_at,a.id`,[account])).rows;
 }
 
 export async function reviewMovie(pool,account,id) {
   if (!validId(id)) missing();
   const result=await pool.query(`SELECT r.movie FROM available_team_reviews a JOIN team_reviews r ON r.id=a.id
-    WHERE a.id=$1 AND a.account_id=$2`,[id,account]);
+    WHERE a.id=$1 AND a.account_id=$2 AND NOT coalesce((r.terms->>'phaseLimited')::boolean,false)`,[id,account]);
   if (!result.rowCount) missing();
   const bytes=result.rows[0].movie;
   return {bytes,type:'video/mp4',size:bytes.length};

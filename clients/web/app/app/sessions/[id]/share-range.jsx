@@ -23,7 +23,7 @@ export default function ShareRange({session,teams,owner}) {
     const data=new FormData(event.currentTarget);
     const recipients=data.getAll('recipient');
     if (!recipients.length) {setMessage('Select at least one named recipient.');return;}
-    const payload={teamId:team,sourceId:data.get('source'),title:data.get('title'),recipients,
+    const payload={teamId:team,sourceId:data.get('source'),title:data.get('title'),recipients,phaseLimited:data.has('phaseLimited'),
       terms:{audience:'named-team-recipients',purpose:'private-training',adultConfirmed:data.has('confirm'),audio:data.has('audio'),
         participants:data.get('participant'),venue:data.get('venue'),startMs:Math.round(Number(data.get('from'))*1000),
         endMs:Math.round(Number(data.get('to'))*1000),expiresAt:new Date(data.get('expiry')+'T23:59:59').toISOString()}};
@@ -47,6 +47,7 @@ export default function ShareRange({session,teams,owner}) {
     <label>Participant permission reference<input name="participant" required maxLength={200} /></label>
     <label>Venue permission reference<input name="venue" required maxLength={200} /></label>
     <label>Permission ends<input type="date" name="expiry" required /></label>
+    <label><input type="checkbox" name="phaseLimited" /> Reserve for an unseen decision. Recipients can view the approach only after publication.</label>
     <label><input type="checkbox" name="audio" /> Permit sound</label>
     <label><input type="checkbox" name="confirm" required /> I have permission to share this range with these adults for private training.</label>
     <button disabled={busy}>Share range</button><p role="status">{message}</p></form></details>;

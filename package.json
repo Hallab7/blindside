@@ -21,8 +21,10 @@
     "@ffprobe-installer/ffprobe": "2.1.2",
     "ajv": "8.21.0",
     "ajv-formats": "3.0.1",
+    "fflate": "0.8.2",
     "next": "16.5.3",
     "nodemailer": "11.4.1",
+    "pdf-lib": "1.17.1",
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"

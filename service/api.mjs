@@ -6,9 +6,11 @@ import { workspaces, createTeamWorkspace } from './workspaces.mjs';
 import { roster, offers, joinTeam, manageTeam } from './teams.mjs';
 import { cameraList, cameraAction, cameraUpload, cameraPreview } from './contributions.mjs';
 import { readBody, readJson } from './http.mjs';
+import {exportLesson} from './lesson-export.mjs';
 import { availableReviews, publishTeamReview, reviewMovie, withdrawReview } from './team-reviews.mjs';
 import { createSession } from './sessions.mjs';
 import { matchTimeline, changeTimeline } from './match.mjs';
+import {lessonsFor,lessonDetail,publishLesson,lessonMovie,answerLesson,reflect,drawings,revealSkipped} from './lessons.mjs';
 import { mapsFor,saveAlignment,audioProposal } from './alignments.mjs';
 import { enqueueReview, reviewAsset } from './review-media.mjs';
 import { beginUpload, uploadStatus, putPart, finishUpload, partSize } from './uploads.mjs';
@@ -89,6 +91,25 @@ export function applicationApi({ pool, config, deliver, origin }) {
         throw new RequestProblem('operation_conflict', 409);
       }
       if (path === '/v1/me' && method === 'GET') return send(200, actor);
+      const ownedReviews=/^\/v1\/sessions\/([^/]+)\/team-reviews$/.exec(path);
+      if(ownedReviews && method==='GET') return send(200,(await pool.query(`SELECT r.id,r.title,r.source_id AS "sourceId" FROM team_reviews r
+        JOIN session_sources s ON s.id=r.source_id WHERE s.session_id=$1 AND r.owner_id=$2 AND NOT r.withdrawn AND r.expires_at>now()`,[ownedReviews[1],owner])).rows);
+      const pass=/^\/v1\/lessons\/([^/]+)\/pass$/.exec(path);
+      if(pass && method==='POST') return send(200,await revealSkipped(pool,owner,pass[1]));
+      const exportRoute=/^\/v1\/lessons\/([^/]+)\/export$/.exec(path);
+      if(exportRoute && method==='GET') {
+        const asset=await exportLesson(pool,owner,exportRoute[1]);
+        res.setHeader('Content-Disposition','attachment; filename="blindside-lesson.zip"');
+        return await serveClip(req,res,asset);
+      }
+      if(path==='/v1/lessons' && method==='GET') return send(200,await lessonsFor(pool,owner));
+      if(path==='/v1/lessons' && method==='POST') return send(200,await publishLesson(pool,config.storage,owner,await readJson(req)));
+      const lesson=/^\/v1\/lessons\/([^/]+)(?:\/(approach|reveal|opposite|answer|reflection|drawings))?$/.exec(path);
+      if(lesson && !lesson[2] && method==='GET') return send(200,await lessonDetail(pool,owner,lesson[1]));
+      if(lesson && ['approach','reveal','opposite'].includes(lesson[2]) && method==='GET') return await serveClip(req,res,await lessonMovie(pool,owner,lesson[1],lesson[2]));
+      if(lesson?.[2]==='answer' && method==='POST') return send(200,await answerLesson(pool,owner,lesson[1],await readJson(req)));
+      if(lesson?.[2]==='reflection' && method==='POST') return send(200,await reflect(pool,owner,lesson[1],await readJson(req)));
+      if(lesson?.[2]==='drawings' && ['GET','POST'].includes(method)) return send(200,await drawings(pool,owner,lesson[1],method==='POST'?await readJson(req):null));
       const alignment=/^\/v1\/sessions\/([^/]+)\/(alignments|audio-proposal)$/.exec(path);
       if(alignment?.[2]==='alignments' && method==='GET') return send(200,await mapsFor(pool,owner,alignment[1]));
       if(alignment?.[2]==='alignments' && method==='POST') return send(200,await saveAlignment(pool,owner,alignment[1],await readJson(req)));

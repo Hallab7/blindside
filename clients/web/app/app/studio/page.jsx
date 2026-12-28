@@ -1,0 +1,10 @@
+import Link from 'next/link';
+import {privateRead} from '../../../lib/private-api';
+
+export default async function Studio() {
+  const lessons=await privateRead('lessons');
+  return <main id="main" className="workspace shell stack"><Link href="/app">← My sessions</Link>
+    <h1>Decision studio</h1>{!lessons.length && <p>Open a session with footage to publish your first decision.</p>}
+    <ul className="list">{lessons.map(l=><li key={l.id}><Link href={'/app/studio/'+l.id}>{l.question}</Link>
+      <p className="meta">Version {l.version} · {l.attemptId?'Answered':l.author?'Author rehearsal':'Ready to try'}</p></li>)}</ul></main>;
+}

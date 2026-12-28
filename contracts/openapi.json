@@ -828,6 +828,36 @@
           }
         }
       }
+    },
+    "/v1/library": {
+      "$ref": "./training-api.json#/~1v1~1library"
+    },
+    "/v1/sources/{id}/frames": {
+      "$ref": "./training-api.json#/~1v1~1sources~1{id}~1frames"
+    },
+    "/v1/sources/{id}/suggestions": {
+      "$ref": "./training-api.json#/~1v1~1sources~1{id}~1suggestions"
+    },
+    "/v1/reminders": {
+      "$ref": "./training-api.json#/~1v1~1reminders"
+    },
+    "/v1/device-events": {
+      "$ref": "./training-api.json#/~1v1~1device-events"
+    },
+    "/v1/lessons/{id}/drawings/{layer}": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1drawings~1{layer}"
+    },
+    "/v1/sources/{id}/recording.{format}": {
+      "$ref": "./training-api.json#/~1v1~1sources~1{id}~1recording.{format}"
+    },
+    "/v1/lessons/{id}/approach.mp4": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1approach.mp4"
+    },
+    "/v1/lessons/{id}/reveal.mp4": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1reveal.mp4"
+    },
+    "/v1/lessons/{id}/opposite.mp4": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1opposite.mp4"
     }
   },
   "components": {

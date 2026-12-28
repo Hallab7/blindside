@@ -160,11 +160,27 @@ export async function drawings(pool,actor,id,input) {
       !Number.isSafeInteger(input.timeMs)||input.timeMs<0||typeof input.note!=='string'||input.note.length>300||
       !Array.isArray(input.points)||input.points.length<2||input.points.length>512||
       input.points.some(point=>!Array.isArray(point)||point.length!==2||point.some(v=>!Number.isFinite(v)||v<0||v>1))) invalid();
-    const result=await pool.query(`INSERT INTO lesson_drawings VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(id) DO UPDATE SET
+    if(input.revision !== undefined && (!Number.isSafeInteger(input.revision) || input.revision < 0)) invalid();
+    const result=await pool.query(`INSERT INTO lesson_drawings(id,lesson_id,account_id,angle,time_ms,points,note)
+      SELECT $1,$2,$3,$4,$5,$6,$7 WHERE $8::integer=0 OR EXISTS(SELECT 1 FROM lesson_drawings WHERE id=$1)
+      ON CONFLICT(id) DO UPDATE SET
       points=excluded.points,note=excluded.note WHERE lesson_drawings.account_id=excluded.account_id AND lesson_drawings.lesson_id=excluded.lesson_id
-      AND lesson_drawings.angle=excluded.angle AND lesson_drawings.time_ms=excluded.time_ms RETURNING id`,
-      [input.id,id,actor,input.angle,input.timeMs,JSON.stringify(input.points),input.note]);
+      AND lesson_drawings.angle=excluded.angle AND lesson_drawings.time_ms=excluded.time_ms
+      AND (lesson_drawings.revision=$8 OR (lesson_drawings.points=excluded.points AND lesson_drawings.note=excluded.note))
+      RETURNING id`,
+      [input.id,id,actor,input.angle,input.timeMs,JSON.stringify(input.points),input.note,input.revision ?? 0]);
     if(!result.rowCount) conflict();
   }
-  return (await pool.query('SELECT id,angle,time_ms AS "timeMs",points,note FROM lesson_drawings WHERE lesson_id=$1 AND account_id=$2 ORDER BY id',[id,actor])).rows;
+  return (await pool.query('SELECT id,angle,time_ms AS "timeMs",points,note,revision FROM lesson_drawings WHERE lesson_id=$1 AND account_id=$2 ORDER BY id',[id,actor])).rows;
+}
+
+export async function drawingHistory(pool,actor,lesson,layer) {
+  if(!validId(layer) || !(await lessonDetail(pool,actor,lesson)).outcome) missing();
+  const rows=await pool.query(`WITH current AS (SELECT id,points,note,revision FROM lesson_drawings
+    WHERE id=$1 AND account_id=$2 AND lesson_id=$3)
+    SELECT revision,note,points FROM current UNION ALL
+    SELECT h.revision,h.note,h.points FROM drawing_history h JOIN current d ON d.id=h.drawing_id
+    ORDER BY revision DESC`,[layer,actor,lesson]);
+  if(!rows.rowCount) missing();
+  return rows.rows;
 }

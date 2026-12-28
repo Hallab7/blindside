@@ -1,10 +1,8 @@
 import Login from './login-form';
+import { loginDestination } from '../../lib/login-destination';
 export default async function Page({ searchParams }) {
   const { next } = await searchParams;
-  const destination =
-    typeof next === 'string' && (next === '/join' || /^\/app\/sessions\/[a-f\d-]{36}$/i.test(next))
-      ? next
-      : '/app';
+  const destination = loginDestination(next);
   return (
     <main id="main" className="narrow">
       <h1>Sign in</h1>

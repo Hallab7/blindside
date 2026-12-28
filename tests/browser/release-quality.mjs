@@ -19,9 +19,15 @@ try{
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' overflows');
     }
   }
+  await page.goto('/app/library');
+  await page.waitForURL(url => url.pathname==='/login' && url.searchParams.get('next')==='/app/library');
   await login(page,'quality-'+randomUUID()+'@example.test',config.storage);
-  await page.waitForURL('**/app');
-  for(const path of ['/','/support','/app','/app/preparation','/app/practice','/app/schedule','/app/account']){
+  await page.waitForURL('**/app/library');
+  for(const path of ['/','/support','/app','/app/preparation','/app/practice','/app/schedule','/app/account','/app/library','/app/teams','/app/studio','/app/contributions']){
+    await page.setViewportSize({width:390,height:844});
+    await page.goto(path);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' overflows on mobile');
+    await page.setViewportSize({width:1280,height:900});
     await page.goto(path);await page.locator('main h1').waitFor();
     const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
     for(const v of result.violations)findings.push({path,rule:v.id,impact:v.impact,selectors:v.nodes.slice(0,3).map(n=>n.target)});

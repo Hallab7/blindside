@@ -1,6 +1,7 @@
 'use client';
 import {useRef,useState} from 'react';
 import PrivateFilm from '../../private-film';
+import DrawingHistory from './drawing-history';
 
 export default function Player({lesson,initial,checkpoint}) {
   const [resume,setResume]=useState(checkpoint);
@@ -41,7 +42,7 @@ export default function Player({lesson,initial,checkpoint}) {
     {lesson.attemptId && <><button onClick={()=>{video.current.pause();setDrawingMs(Math.round(video.current.currentTime*1000));setDrawing(!drawing);setPoints([]);}}>{drawing?'Cancel drawing':'Draw on this frame'}</button>
       {drawing && <form onSubmit={e=>{e.preventDefault();write('drawings',{id:crypto.randomUUID(),angle,timeMs:drawingMs,points,note:new FormData(e.currentTarget).get('note')},
         saved=>{setLayers(saved);setPoints([]);setDrawing(false);});}}><label>Drawing description<input name="note" maxLength={300}/></label><button disabled={busy || points.length<2}>Save frame drawing</button></form>}
-      <ul>{layers.filter(l=>l.angle===angle).map(l=><li key={l.id}><button onClick={()=>{video.current.pause();video.current.currentTime=l.timeMs/1000;}}>{l.timeMs/1000}s · {l.note || 'Drawing'}</button></li>)}</ul></>}
+      <ul>{layers.filter(l=>l.angle===angle).map(l=><li key={l.id}><button onClick={()=>{video.current.pause();video.current.currentTime=l.timeMs/1000;}}>{l.timeMs/1000}s · {l.note || 'Drawing'}</button><DrawingHistory layer={l} root={root} onSave={setLayers}/></li>)}</ul></>}
     {angle==='A' && <div className="row"><button onClick={()=>{video.current.currentTime=resume.positionMs/1000;}}>Resume at {(resume.positionMs/1000).toFixed(1)} s</button>
       <button disabled={busy} onClick={()=>write('checkpoint',{operationId:crypto.randomUUID(),revision:resume.revision,phase:lesson.outcome?'reveal':'approach',positionMs:time},r=>{setResume(r);setMessage('Playhead saved for another device.');})}>Save playhead</button></div>}
     </section><section className="card stack">

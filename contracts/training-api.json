@@ -2158,5 +2158,507 @@
         }
       }
     }
+  },
+  "/v1/library": {
+    "get": {
+      "operationId": "readFilmLibrary",
+      "summary": "Read searchable film, markers, saved filters and playlists",
+      "responses": {
+        "200": {
+          "description": "Request completed"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "post": {
+      "operationId": "saveLibrarySelection",
+      "summary": "Save a named search or an ordered lesson playlist",
+      "responses": {
+        "200": {
+          "description": "Request completed"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "enum": [
+                    "save filters",
+                    "playlist"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "filters": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "lessons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              },
+              "required": [
+                "action",
+                "id",
+                "name"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/sources/{id}/frames": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "readContactSheet",
+      "summary": "Sample six frames from permitted original footage",
+      "responses": {
+        "200": {
+          "description": "Request completed"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/sources/{id}/suggestions": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "readMarkerSuggestions",
+      "summary": "Read revision-bound marker ranges",
+      "responses": {
+        "200": {
+          "description": "Request completed"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "post": {
+      "operationId": "editMarkerSuggestion",
+      "summary": "Trim or reject a proposal against the current revision",
+      "responses": {
+        "200": {
+          "description": "Request completed"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "markId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "startMs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "endMs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "revision": {
+                  "type": "string"
+                },
+                "rejected": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "markId",
+                "startMs",
+                "endMs",
+                "revision",
+                "rejected"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/reminders": {
+    "get": {
+      "operationId": "readReminderSettings",
+      "summary": "Read provider availability and this device’s reminder settings",
+      "responses": {
+        "200": {
+          "description": "Request completed"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "post": {
+      "operationId": "updateReminderSettings",
+      "summary": "Register, update or disable this device’s selected reminders",
+      "responses": {
+        "200": {
+          "description": "Request completed"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "channel": {
+                  "enum": [
+                    "web",
+                    "apns",
+                    "fcm"
+                  ]
+                },
+                "target": {
+                  "type": "object"
+                },
+                "classes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "zone": {
+                  "type": "string"
+                },
+                "quietStart": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "quietEnd": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "primary": {
+                  "type": "boolean"
+                }
+              },
+              "required": []
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/device-events": {
+    "post": {
+      "operationId": "recordDeviceEvent",
+      "summary": "Record or clear a device-specific practice event",
+      "responses": {
+        "200": {
+          "description": "Request completed"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "entity": {
+                  "type": "string"
+                },
+                "clear": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "kind",
+                "entity",
+                "clear"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/drawings/{layer}": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      {
+        "name": "layer",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "readDrawingHistory",
+      "summary": "Read prior and current revisions of a personal frame drawing",
+      "responses": {
+        "200": {
+          "description": "Request completed"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/sources/{id}/recording.{format}": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      {
+        "name": "format",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "enum": [
+            "mp4",
+            "webm"
+          ]
+        }
+      }
+    ],
+    "get": {
+      "operationId": "getNamedOriginal",
+      "summary": "Read an original recording with its media extension",
+      "responses": {
+        "200": {
+          "description": "Original recording metadata or bytes"
+        },
+        "206": {
+          "description": "Requested byte range"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "head": {
+      "operationId": "headNamedOriginal",
+      "summary": "Read an original recording with its media extension",
+      "responses": {
+        "200": {
+          "description": "Original recording metadata or bytes"
+        },
+        "206": {
+          "description": "Requested byte range"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/approach.mp4": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "getApproachFile",
+      "summary": "Read the permitted approach movie or its headers",
+      "responses": {
+        "200": {
+          "description": "Original recording metadata or bytes"
+        },
+        "206": {
+          "description": "Requested byte range"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "head": {
+      "operationId": "headApproachFile",
+      "summary": "Read the permitted approach movie or its headers",
+      "responses": {
+        "200": {
+          "description": "Original recording metadata or bytes"
+        },
+        "206": {
+          "description": "Requested byte range"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/reveal.mp4": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "getRevealFile",
+      "summary": "Read the permitted reveal movie or its headers",
+      "responses": {
+        "200": {
+          "description": "Original recording metadata or bytes"
+        },
+        "206": {
+          "description": "Requested byte range"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "head": {
+      "operationId": "headRevealFile",
+      "summary": "Read the permitted reveal movie or its headers",
+      "responses": {
+        "200": {
+          "description": "Original recording metadata or bytes"
+        },
+        "206": {
+          "description": "Requested byte range"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/opposite.mp4": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "getOppositeFile",
+      "summary": "Read the permitted opposite movie or its headers",
+      "responses": {
+        "200": {
+          "description": "Original recording metadata or bytes"
+        },
+        "206": {
+          "description": "Requested byte range"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "head": {
+      "operationId": "headOppositeFile",
+      "summary": "Read the permitted opposite movie or its headers",
+      "responses": {
+        "200": {
+          "description": "Original recording metadata or bytes"
+        },
+        "206": {
+          "description": "Requested byte range"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
   }
 }

@@ -20,7 +20,7 @@ import {exportLesson} from './lesson-export.mjs';
 import { availableReviews, publishTeamReview, reviewMovie, withdrawReview } from './team-reviews.mjs';
 import { createSession } from './sessions.mjs';
 import { matchTimeline, changeTimeline } from './match.mjs';
-import {lessonsFor,lessonDetail,publishLesson,lessonMovie,answerLesson,reflect,drawings,revealSkipped} from './lessons.mjs';
+import {lessonsFor,lessonDetail,publishLesson,lessonMovie,answerLesson,reflect,drawings,drawingHistory,revealSkipped} from './lessons.mjs';
 import { mapsFor,saveAlignment,audioProposal } from './alignments.mjs';
 import { enqueueReview, reviewAsset } from './review-media.mjs';
 import { beginUpload, uploadStatus, putPart, finishUpload, partSize } from './uploads.mjs';
@@ -179,6 +179,8 @@ export function applicationApi({ pool, config, deliver, origin }) {
       }
       if(lesson?.[2]==='answer' && method==='POST') return send(200,await answerLesson(pool,owner,lesson[1],await readJson(req)));
       if(lesson?.[2]==='reflection' && method==='POST') return send(200,await reflect(pool,owner,lesson[1],await readJson(req)));
+      const layerHistory=/^\/v1\/lessons\/([^/]+)\/drawings\/([^/]+)$/.exec(path);
+      if(layerHistory && method==='GET') return send(200,await drawingHistory(pool,owner,layerHistory[1],layerHistory[2]));
       if(lesson?.[2]==='drawings' && ['GET','POST'].includes(method)) return send(200,await drawings(pool,owner,lesson[1],method==='POST'?await readJson(req):null));
       const alignment=/^\/v1\/sessions\/([^/]+)\/(alignments|audio-proposal)$/.exec(path);
       if(alignment?.[2]==='alignments' && method==='GET') return send(200,await mapsFor(pool,owner,alignment[1]));

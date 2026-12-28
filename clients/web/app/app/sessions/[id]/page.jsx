@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { privateRead } from '../../../../lib/private-api';
+import { readForPage } from '../../../../lib/private-api';
 import Editor from './editor';
 import PartnerActions from '../../partner-actions';
 import Author from './author';
@@ -11,6 +11,7 @@ import Contributions from '../../contributions/contributions';
 export const dynamic = 'force-dynamic';
 export default async function SessionPage({ params }) {
   const { id } = await params;
+  const privateRead = readForPage('/app/sessions/' + id);
   const [session,spaces,actor] = await Promise.all([privateRead('sessions/'+encodeURIComponent(id)),privateRead('workspaces'),privateRead('me')]);
   const timeline=await privateRead('sessions/'+encodeURIComponent(id)+'/timeline');
   const maps=await privateRead('sessions/'+encodeURIComponent(id)+'/alignments');

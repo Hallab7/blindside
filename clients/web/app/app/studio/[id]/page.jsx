@@ -1,10 +1,11 @@
 import Link from 'next/link';
-import {privateRead} from '../../../../lib/private-api';
+import { readForPage } from '../../../../lib/private-api';
 import Player from './player';
 import PartnerActions from '../../partner-actions';
 import Coaching from './coaching';
 export default async function LessonPage({params}) {
   const {id}=await params;
+  const privateRead = readForPage('/app/studio/' + id);
   const lesson=await privateRead('lessons/'+encodeURIComponent(id));
   const layers=lesson.outcome?await privateRead('lessons/'+encodeURIComponent(id)+'/drawings'):[];
   return <main id="main" className="workspace shell stack"><Link href="/app/studio">← Decision studio</Link>

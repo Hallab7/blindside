@@ -7,12 +7,14 @@ private struct NativeInk: Codable {
     let width: Double
     let height: Double
     let ids: [String]
+    let revisions: [String:Int]?
 }
 private struct FrameLayer: Decodable, Identifiable {
     let id: String
     let angle: String
     let timeMs: Int
     let note: String
+    let revision: Int
 }
 private struct InkSurface: UIViewRepresentable {
     let canvas: PKCanvasView
@@ -43,6 +45,7 @@ struct TabletFrameStudy: View {
     @State private var image: UIImage?
     @State private var restored: NativeInk?
     @State private var ids: [String]=[]
+    @State private var revisions: [String:Int]=[:]
     @State private var layers: [FrameLayer]=[]
     @State private var timeMs=0
     @State private var caption=""
@@ -74,6 +77,7 @@ struct TabletFrameStudy: View {
                 }
                 TextField("Drawing description",text:$caption)
                 Button("Save frame drawing") { store.perform { try await saveLayers() } }
+                Button("Save strokes as separate copies") { store.perform { ids=[]; revisions=[:]; try await saveLayers() } }
             }
             ForEach(layers.filter { $0.angle == camera }) { l in
                 Button(String(format:"%.2f s",Double(l.timeMs)/1000) + " · " + l.note) { store.perform {
@@ -106,15 +110,15 @@ struct TabletFrameStudy: View {
         generator.appliesPreferredTrackTransform=true;generator.requestedTimeToleranceAfter = .zero;generator.requestedTimeToleranceBefore = .zero
         let frame=try await generator.image(at:player.currentTime())
         let stamp=Int((frame.actualTime.seconds*1000).rounded())
-        saveDraft();image=nil;timeMs=max(0,stamp);ids=[];canvas=PKCanvasView()
+        saveDraft();image=nil;timeMs=max(0,stamp);ids=[];revisions=[:];canvas=PKCanvasView()
         if let data=try? Data(contentsOf:journal()),let ink=try? JSONDecoder().decode(NativeInk.self,from:data){
-            restored=ink;ids=ink.ids
+            restored=ink;ids=ink.ids;revisions=ink.revisions ?? [:]
         }else{restored=nil}
         image=UIImage(cgImage:frame.image)
     }
     private func saveDraft(){
         guard image != nil,restored == nil,canvas.bounds.width>0,canvas.bounds.height>0 else{return}
-        let ink=NativeInk(drawing:canvas.drawing.dataRepresentation(),width:canvas.bounds.width,height:canvas.bounds.height,ids:ids)
+        let ink=NativeInk(drawing:canvas.drawing.dataRepresentation(),width:canvas.bounds.width,height:canvas.bounds.height,ids:ids,revisions:revisions)
         do{try JSONEncoder().encode(ink).write(to:journal(),options:[.atomic,.completeFileProtection])}catch{store.message=error.localizedDescription}
     }
     private func saveLayers() async throws {
@@ -131,7 +135,12 @@ struct TabletFrameStudy: View {
                 let p=path[at*(path.count-1)/(count-1)].location.applying(stroke.transform)
                 return [min(1,max(0,p.x/bounds.width)),min(1,max(0,p.y/bounds.height))]
             }
-            try await store.send("lessons/"+lesson.id+"/drawings",["id":ids[index],"angle":camera,"timeMs":timeMs,"points":points,"note":caption])
+            let key=ids[index]
+            let input:[String:Any]=["id":key,"angle":camera,"timeMs":timeMs,"points":points,"note":caption,"revision":revisions[key] ?? 0]
+            let result=try await store.bytes("lessons/"+lesson.id+"/drawings","POST",JSONSerialization.data(withJSONObject:input))
+            layers=try JSONDecoder().decode([FrameLayer].self,from:result)
+            revisions[key]=layers.first(where:{ $0.id.caseInsensitiveCompare(key) == .orderedSame })?.revision
+            saveDraft()
         }
         await reload();store.message="Frame drawing saved."
     }

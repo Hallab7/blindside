@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { privateRead } from '../../../lib/private-api';
+import { readForPage } from '../../../lib/private-api';
 import Teams from './teams';
 
 export default async function TeamPage() {
+  const privateRead = readForPage('/app/teams');
   const [actor, spaces, offers, reviews] = await Promise.all([
     privateRead('me'), privateRead('workspaces'), privateRead('team-offers'), privateRead('team-reviews'),
   ]);

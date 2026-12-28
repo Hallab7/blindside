@@ -25,6 +25,13 @@ export async function exerciseDecision({call,source,phone,other}) {
   await call(root+'/drawings','POST',stroke,phone.token);
   const layers=await (await call(root+'/drawings','GET',undefined,phone.token)).json();
   assert.deepEqual(layers[0].points,stroke.points);
+  const edit={...stroke,note:'Far-side run',revision:layers[0].revision};
+  assert.equal((await call(root+'/drawings','POST',edit,phone.token)).status,200);
+  assert.equal((await call(root+'/drawings','POST',edit,phone.token)).status,200);
+  assert.equal((await call(root+'/drawings','POST',{...edit,note:'Other edit'},phone.token)).status,409);
+  const versions=await (await call(root+'/drawings/'+stroke.id,'GET',undefined,phone.token)).json();
+  assert.deepEqual(versions.map(row=>[row.revision,row.note]),[[2,edit.note],[1,stroke.note]]);
+  assert.equal((await call(root+'/drawings/'+stroke.id,'GET',undefined,other.token)).status,404);
   const pack=await (await call(root+'/pack','GET',undefined,phone.token)).json();
   assert.equal(pack.owner,phone.accountId);assert.ok(pack.approach.length>100);
   assert.equal((await call(root+'/pack','GET',undefined,other.token)).status,404);

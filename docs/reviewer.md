@@ -10,6 +10,8 @@ The exercise runs in a separate PostgreSQL database and private media directory.
 4. Build the website with `npm run build:web`. Set `BLINDSIDE_TRIAL_ONLY=1` and start `node --env-file=.local/reviewer/service.env service/start.mjs`. Open `http://127.0.0.1:4313/trial`.
 5. Run `node --env-file=.local/reviewer/service.env tests/browser/reviewer.mjs` to check reset, account isolation, the reveal gate and second-angle playback.
 
+To capture the walkthrough from the running reviewer app, run `node --env-file=.local/reviewer/service.env scripts/record-reviewer.mjs`. It plays the original exercise, records a first response, changes camera, saves a reflection and resets. The script writes a silent MP4 with selectable English captions and a separate WebVTT file under `.local/release/`.
+
 ## Ninety-second walkthrough
 
 | Time | Reviewer action |

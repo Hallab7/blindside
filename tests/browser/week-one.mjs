@@ -157,7 +157,12 @@ try {
   await page.getByRole('button',{name:'Save on this browser'}).click();
   await page.getByText('Local reflection awaiting sync.').waitFor();
   await context.setOffline(false);
+  await page.waitForFunction(async()=>{
+    try{return (await fetch('/v1/me',{cache:'no-store'})).ok;}catch{return false;}
+  });
+  const syncResponse=page.waitForResponse(response=>response.url().endsWith('/sync-reflection'));
   await page.getByRole('button',{name:'Sync reflection'}).click();
+  assert.equal((await syncResponse).status(),200);
   await page.getByText('Reflection synced.').waitFor();
   await page.goto('/app/practice');
   await page.getByLabel('What will you try?').fill('Check the far shoulder');

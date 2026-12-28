@@ -34,7 +34,16 @@ async function render(){
     const label=element('label','Private rehearsal reflection'),area=element('textarea');area.maxLength=2400;area.value=pack.pending?.edited??pack.reflection;label.append(area);card.append(label);
     button(card,'Save on this browser',async()=>{if(!area.value.trim())return;pack.pending={operationId:crypto.randomUUID(),original:pack.reflection,edited:area.value};await store('readwrite',s=>s.put(pack));status.textContent='Saved locally.';await render();});
     if(pack.pending)button(card,'Sync reflection',async()=>{
-      try{await request('lessons/'+pack.id+'/sync-reflection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pack.pending)});}
+      try {
+        const path='lessons/'+pack.id+'/sync-reflection';
+        const input={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pack.pending)};
+        try { await request(path,input); }
+        catch(error) {
+          if(error.status || !navigator.onLine)throw error;
+          await new Promise(resolve=>setTimeout(resolve,350));
+          await request(path,input);
+        }
+      }
       catch(error){if(error.status!==409)throw error;const latest=await request('lessons/'+pack.id);
         status.textContent='Another device saved: '+latest.reflection+'. Edit your local draft and save again to merge.';
         pack.reflection=latest.reflection;await store('readwrite',s=>s.put(pack));return;}
@@ -49,7 +58,7 @@ async function render(){
 async function start(){
   if('serviceWorker' in navigator){await navigator.serviceWorker.register('/offline/sw.js',{scope:'/offline/'});await navigator.serviceWorker.ready;}
   db=await new Promise((resolve,reject)=>{const r=indexedDB.open('blindside-rehearsals',1);r.onupgradeneeded=()=>r.result.createObjectStore('packs',{keyPath:'id'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
-  try{const me=await request('me');localStorage.setItem(scopeKey,me.accountId);}catch(error){if(error.status)localStorage.removeItem(scopeKey);}
+  try{const me=await request('me');localStorage.setItem(scopeKey,me.accountId);}catch(error){if([401,403].includes(error.status))localStorage.removeItem(scopeKey);}
   await render();if(id && owner)download.hidden=false;
   download.onclick=async()=>{download.disabled=true;try{
     const pack=await request('lessons/'+encodeURIComponent(id)+'/pack');

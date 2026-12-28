@@ -16,14 +16,18 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: .node-version
-      - name: Start the local verification service
+      - name: Install verification dependencies
+        run: npm ci --ignore-scripts
+      - name: Start PostgreSQL 18.3 and the verification service
         run: |
-          npm ci --ignore-scripts
-          if ! command -v pg_config > /dev/null; then
-            if ! brew list postgresql@18 > /dev/null 2>&1; then brew install postgresql@18; fi
-            export PATH="$(brew --prefix postgresql@18)/bin:$PATH"
-          fi
-          export PG_BIN="$(pg_config --bindir)"
+          pg_root="$RUNNER_TEMP/test-postgres"
+          mkdir -p "$pg_root"
+          curl -fsSL --retry 3 'https://registry.npmjs.org/@embedded-postgres/darwin-x64/-/darwin-x64-18.3.0-beta.17.tgz' -o "$pg_root/binaries.tgz"
+          echo "22e6c44cc6d4cf23520233a406fbb7ec1ee0396685d2da31690637252a597bf3  $pg_root/binaries.tgz" | shasum -a 256 -c -
+          tar -xzf "$pg_root/binaries.tgz" -C "$pg_root"
+          (cd "$pg_root/package" && node scripts/hydrate-symlinks.js)
+          export PG_BIN="$pg_root/package/native/bin"
+          "$PG_BIN/postgres" --version
           node scripts/local-database.mjs up verification
           openssl rand -hex 24 > clients/apple/UITests/VerificationKey.txt
           node --env-file=.local/verification/service.env tests/native/apple-service.mjs > "$RUNNER_TEMP/verification.log" 2>&1 &

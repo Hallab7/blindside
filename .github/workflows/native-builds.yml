@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   apple:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     steps:
@@ -48,7 +48,11 @@ jobs:
             xcrun simctl install "$device" "$RUNNER_TEMP/Derived/Build/Products/Verification-iphonesimulator/TrainingFiles.app"
             xcrun simctl launch "$device" football.blindside.verification.files
             xcrun simctl privacy "$device" revoke camera "football.blindside.$product.verification" || true
-            xcodebuild -quiet -project Blindside.xcodeproj -scheme "$target" -configuration Verification -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/Derived" -parallel-testing-enabled NO test
+            result="$RUNNER_TEMP/$target.xcresult"
+            if ! xcodebuild -quiet -project Blindside.xcodeproj -scheme "$target" -configuration Verification -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/Derived" -parallel-testing-enabled NO -resultBundlePath "$result" test; then
+              xcrun xcresulttool get test-results tests --path "$result"
+              exit 1
+            fi
             xcrun simctl shutdown "$device"
           done
   android:

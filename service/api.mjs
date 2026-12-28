@@ -8,7 +8,11 @@ import { listSessions, getSession, editSession, attachClip, privateClip } from '
 
 function presentedToken(req, name) {
   if (req.headers.authorization) return /^Bearer ([\w-]+)$/.exec(req.headers.authorization)?.[1];
-  return req.headers.cookie?.split(';').map(part => part.trim()).find(part => part.startsWith(name + '='))?.slice(name.length + 1);
+  return req.headers.cookie
+    ?.split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(name + '='))
+    ?.slice(name.length + 1);
 }
 
 async function readClip(req) {
@@ -23,8 +27,13 @@ async function readClip(req) {
 }
 
 async function serveClip(req, res, clip) {
-  const headers = { 'Content-Type': clip.type, 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff' };
-  let start = 0, end = clip.size - 1;
+  const headers = {
+    'Content-Type': clip.type,
+    'Accept-Ranges': 'bytes',
+    'X-Content-Type-Options': 'nosniff',
+  };
+  let start = 0,
+    end = clip.size - 1;
   if (req.headers.range) {
     const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
     if (range && range[1]) {
@@ -46,7 +55,8 @@ async function serveClip(req, res, clip) {
 export function applicationApi({ pool, config, deliver, origin }) {
   const cookie = 'blindside_' + config.profile;
   const secure = new URL(origin).protocol === 'https:' ? '; Secure' : '';
-  const sessionCookie = (token, seconds) => cookie + '=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + seconds + secure;
+  const sessionCookie = (token, seconds) =>
+    cookie + '=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + seconds + secure;
   return async (req, res) => {
     const path = req.url.split('?')[0];
     const method = req.method;
@@ -57,9 +67,13 @@ export function applicationApi({ pool, config, deliver, origin }) {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     try {
-      if (method !== 'GET' && req.headers.origin && req.headers.origin !== origin) throw new RequestProblem('unavailable', 403);
+      if (method !== 'GET' && req.headers.origin && req.headers.origin !== origin)
+        throw new RequestProblem('unavailable', 403);
       if (path === '/v1/auth/challenges' && method === 'POST') {
-        return send(202, await requestCode(pool, deliver, await readJson(req), req.socket.remoteAddress ?? 'local'));
+        return send(
+          202,
+          await requestCode(pool, deliver, await readJson(req), req.socket.remoteAddress ?? 'local'),
+        );
       }
       if (path === '/v1/auth/confirm' && method === 'POST') {
         const input = await readJson(req);
@@ -72,6 +86,9 @@ export function applicationApi({ pool, config, deliver, origin }) {
       const actor = await currentDevice(pool, presentedToken(req, cookie));
       if (!actor) throw new RequestProblem('unauthenticated', 401);
       const owner = actor.accountId;
+      if (req.headers['x-expected-account'] && req.headers['x-expected-account'] !== owner) {
+        throw new RequestProblem('operation_conflict', 409);
+      }
       if (path === '/v1/me' && method === 'GET') return send(200, actor);
       if (path === '/v1/devices' && method === 'GET') return send(200, await devices(pool, owner));
       if (path === '/v1/auth/signout' && method === 'POST') {
@@ -91,15 +108,29 @@ export function applicationApi({ pool, config, deliver, origin }) {
       const session = /^\/v1\/sessions\/([^/]+)(\/sources)?$/.exec(path);
       if (session && !session[2]) {
         if (method === 'GET') return send(200, await getSession(pool, owner, session[1]));
-        if (method === 'PATCH') return send(200, await editSession(pool, owner, session[1], await readJson(req)));
+        if (method === 'PATCH')
+          return send(200, await editSession(pool, owner, session[1], await readJson(req)));
       }
       if (session?.[2] && method === 'POST') {
         await getSession(pool, owner, session[1]);
-        if (req.headers['x-footage-grant'] !== 'private-owner') throw new RequestProblem('invalid_request', 400);
-        return send(200, await attachClip(pool, config.storage, owner, session[1], req.headers['idempotency-key'], req.headers['content-type'], await readClip(req)));
+        if (req.headers['x-footage-grant'] !== 'private-owner')
+          throw new RequestProblem('invalid_request', 400);
+        return send(
+          200,
+          await attachClip(
+            pool,
+            config.storage,
+            owner,
+            session[1],
+            req.headers['idempotency-key'],
+            req.headers['content-type'],
+            await readClip(req),
+          ),
+        );
       }
       const source = /^\/v1\/sources\/([^/]+)$/.exec(path);
-      if (source && method === 'GET') return await serveClip(req, res, await privateClip(pool, config.storage, owner, source[1]));
+      if (source && method === 'GET')
+        return await serveClip(req, res, await privateClip(pool, config.storage, owner, source[1]));
       throw new RequestProblem('unavailable', 404);
     } catch (error) {
       if (res.headersSent || res.destroyed) return;

@@ -13,8 +13,11 @@ export async function readJson(request) {
     if (size > 1024 * 1024) throw new RequestProblem('invalid_request', 413);
     chunks.push(chunk);
   }
-  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
-  catch { throw new RequestProblem('invalid_request', 400); }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw new RequestProblem('invalid_request', 400);
+  }
 }
 
 export function sessionServer({ pool, authenticate }) {
@@ -24,7 +27,8 @@ export function sessionServer({ pool, authenticate }) {
       response.end(JSON.stringify(value));
     };
     try {
-      if (request.method !== 'POST' || request.url !== '/v1/sessions') throw new RequestProblem('unavailable', 404);
+      if (request.method !== 'POST' || request.url !== '/v1/sessions')
+        throw new RequestProblem('unavailable', 404);
       const principal = await authenticate(request);
       if (!principal) throw new RequestProblem('unauthenticated', 401);
       const { status, receipt } = await createSession(pool, principal, await readJson(request));

@@ -5,12 +5,19 @@ import pg from 'pg';
 
 export async function migrate(client) {
   const dir = new URL('./migrations/', import.meta.url);
-  const migrations = (await readdir(dir)).filter(name => /^\d+[-\w]*\.sql$/.test(name)).sort();
+  const migrations = (await readdir(dir)).filter((name) => /^\d+[-\w]*\.sql$/.test(name)).sort();
   await client.query('BEGIN');
   try {
     await client.query('SELECT pg_advisory_xact_lock(64012917)');
-    await client.query('CREATE TABLE IF NOT EXISTS schema_versions (name text PRIMARY KEY, digest text NOT NULL)');
-    const applied = new Map((await client.query('SELECT name, digest FROM schema_versions')).rows.map(row => [row.name, row.digest]));
+    await client.query(
+      'CREATE TABLE IF NOT EXISTS schema_versions (name text PRIMARY KEY, digest text NOT NULL)',
+    );
+    const applied = new Map(
+      (await client.query('SELECT name, digest FROM schema_versions')).rows.map((row) => [
+        row.name,
+        row.digest,
+      ]),
+    );
     for (const name of applied.keys()) {
       if (!migrations.includes(name)) throw new Error('The database requires a newer service.');
     }
@@ -33,7 +40,8 @@ export async function migrate(client) {
 
 async function prepareStorage(config) {
   await mkdir(config.storage, { recursive: true, mode: 0o700 });
-  if (!(await lstat(config.storage)).isDirectory()) throw new Error('Private storage must be a real directory.');
+  if (!(await lstat(config.storage)).isDirectory())
+    throw new Error('Private storage must be a real directory.');
   const binding = join(config.storage, '.environment');
   const candidate = join(config.storage, '.binding-' + randomUUID());
   await writeFile(candidate, config.profile, { flag: 'wx', mode: 0o600 });
@@ -45,7 +53,8 @@ async function prepareStorage(config) {
   } finally {
     await unlink(candidate);
   }
-  if (await readFile(binding, 'utf8') !== config.profile) throw new Error('Private storage belongs to another environment.');
+  if ((await readFile(binding, 'utf8')) !== config.profile)
+    throw new Error('Private storage belongs to another environment.');
 }
 
 export async function openEnvironment(config) {
@@ -59,7 +68,9 @@ export async function openEnvironment(config) {
       }
       await prepareStorage(config);
       await migrate(client);
-    } finally { client.release(); }
+    } finally {
+      client.release();
+    }
     return pool;
   } catch (error) {
     await pool.end();

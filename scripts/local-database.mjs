@@ -21,31 +21,63 @@ function pgTool(name, args, allowFailure = false) {
   const fd = openSync(output, 'a', 0o600);
   try {
     const result = spawnSync(process.env.PG_BIN ? join(process.env.PG_BIN, name) : name, args, {
-      stdio: ['ignore', fd, fd], windowsHide: true,
+      stdio: ['ignore', fd, fd],
+      windowsHide: true,
     });
     if (result.error) throw result.error;
     if (result.status && !allowFailure) throw new Error(name + ' failed. Inspect ' + output);
     return result.status;
-  } finally { closeSync(fd); }
+  } finally {
+    closeSync(fd);
+  }
 }
 
 if (action === 'down') {
   if (existsSync(join(data, 'postmaster.pid'))) pgTool('pg_ctl', ['-D', data, '-m', 'fast', '-w', 'stop']);
 } else {
   const adminSecret = join(base, 'local-admin');
-  if (!existsSync(adminSecret)) writeFileSync(adminSecret, randomBytes(32).toString('hex'), { flag: 'wx', mode: 0o600 });
+  if (!existsSync(adminSecret))
+    writeFileSync(adminSecret, randomBytes(32).toString('hex'), { flag: 'wx', mode: 0o600 });
   const adminPassword = readFileSync(adminSecret, 'utf8');
   if (!existsSync(join(data, 'PG_VERSION'))) {
-    pgTool('initdb', ['-D', data, '-U', 'local_operator', '--pwfile', adminSecret, '-A', 'scram-sha-256', '--no-locale', '-E', 'UTF8']);
+    pgTool('initdb', [
+      '-D',
+      data,
+      '-U',
+      'local_operator',
+      '--pwfile',
+      adminSecret,
+      '-A',
+      'scram-sha-256',
+      '--no-locale',
+      '-E',
+      'UTF8',
+    ]);
   }
   if (pgTool('pg_ctl', ['-D', data, 'status'], true) !== 0) {
-    pgTool('pg_ctl', ['-D', data, '-l', join(base, 'postgres.log'), '-o', '-h 127.0.0.1 -p ' + port, '-w', 'start']);
+    pgTool('pg_ctl', [
+      '-D',
+      data,
+      '-l',
+      join(base, 'postgres.log'),
+      '-o',
+      '-h 127.0.0.1 -p ' + port,
+      '-w',
+      'start',
+    ]);
   }
   const appSecret = join(base, 'local-service');
-  if (!existsSync(appSecret)) writeFileSync(appSecret, randomBytes(32).toString('hex'), { flag: 'wx', mode: 0o600 });
+  if (!existsSync(appSecret))
+    writeFileSync(appSecret, randomBytes(32).toString('hex'), { flag: 'wx', mode: 0o600 });
   const password = readFileSync(appSecret, 'utf8');
   if (!/^[0-9a-f]{64}$/.test(password)) throw new Error('Invalid local service credential file.');
-  const admin = new pg.Client({ host: '127.0.0.1', port, user: 'local_operator', database: 'postgres', password: adminPassword });
+  const admin = new pg.Client({
+    host: '127.0.0.1',
+    port,
+    user: 'local_operator',
+    database: 'postgres',
+    password: adminPassword,
+  });
   await admin.connect();
   try {
     // Identifiers come only from the closed profile set. Use PostgreSQL's own literal quoting for passwords.
@@ -57,7 +89,9 @@ if (action === 'down') {
     const db = await admin.query('SELECT 1 FROM pg_database WHERE datname = $1', [role]);
     if (!db.rowCount) await admin.query('CREATE DATABASE ' + role + ' OWNER ' + role);
     await admin.query('REVOKE CONNECT ON DATABASE ' + role + ' FROM PUBLIC');
-  } finally { await admin.end(); }
+  } finally {
+    await admin.end();
+  }
   const config = {
     BLINDSIDE_ENV: profile,
     BLINDSIDE_DATABASE_URL: 'postgresql://' + role + ':' + password + '@127.0.0.1:' + port + '/' + role,
@@ -66,6 +100,14 @@ if (action === 'down') {
   };
   const pool = await openEnvironment(environment(config));
   await pool.end();
-  writeFileSync(envFile, Object.entries(config).map(([k, v]) => k + '=' + JSON.stringify(v)).join('\n') + '\n', { mode: 0o600 });
-  console.log('Local ' + profile + ' database ready. Service configuration: .local/' + profile + '/service.env');
+  writeFileSync(
+    envFile,
+    Object.entries(config)
+      .map(([k, v]) => k + '=' + JSON.stringify(v))
+      .join('\n') + '\n',
+    { mode: 0o600 },
+  );
+  console.log(
+    'Local ' + profile + ' database ready. Service configuration: .local/' + profile + '/service.env',
+  );
 }

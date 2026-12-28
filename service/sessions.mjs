@@ -26,10 +26,21 @@ export async function createSession(pool, principal, input) {
       [principal],
     );
     const cursor = head.rows[0].last_cursor;
-    const receipt = { schemaVersion: 1, operationId: command.operationId, sessionId: id, revision: 1, changeCursor: String(cursor) };
+    const receipt = {
+      schemaVersion: 1,
+      operationId: command.operationId,
+      sessionId: id,
+      revision: 1,
+      changeCursor: String(cursor),
+    };
     await client.query('INSERT INTO sessions VALUES ($1, $2, 1, $3)', [id, principal, command.draft]);
     await client.query('INSERT INTO session_changes VALUES ($1, $2, $3, 1)', [principal, cursor, id]);
-    await client.query('INSERT INTO session_create_receipts VALUES ($1, $2, $3, $4)', [principal, command.operationId, command, receipt]);
+    await client.query('INSERT INTO session_create_receipts VALUES ($1, $2, $3, $4)', [
+      principal,
+      command.operationId,
+      command,
+      receipt,
+    ]);
     await client.query('COMMIT');
     return { status: 201, receipt };
   } catch (error) {

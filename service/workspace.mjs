@@ -3,61 +3,110 @@ import { join } from 'node:path';
 import { link, mkdir, unlink, writeFile, stat } from 'node:fs/promises';
 import { validateSessionCommand, RequestProblem } from '../src/contracts.mjs';
 
-export const validId = value => typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
+export const validId = (value) =>
+  typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
 export async function listSessions(pool, owner) {
-  const result = await pool.query('SELECT id,revision::int,draft FROM sessions WHERE owner_id=$1 ORDER BY id', [owner]);
+  const result = await pool.query(
+    'SELECT id,revision::int,draft FROM sessions WHERE owner_id=$1 ORDER BY id',
+    [owner],
+  );
   return result.rows;
 }
 export async function getSession(pool, owner, id) {
   if (!validId(id)) throw new RequestProblem('unavailable', 404);
-  const result = await pool.query('SELECT id,revision::int,draft FROM sessions WHERE id=$1 AND owner_id=$2', [id, owner]);
+  const result = await pool.query('SELECT id,revision::int,draft FROM sessions WHERE id=$1 AND owner_id=$2', [
+    id,
+    owner,
+  ]);
   if (!result.rowCount) throw new RequestProblem('unavailable', 404);
-  const sources = await pool.query('SELECT id,content_type AS "contentType",byte_count::int AS "byteCount" FROM session_sources WHERE owner_id=$1 AND session_id=$2 ORDER BY created_at,id', [owner, id]);
+  const sources = await pool.query(
+    'SELECT id,content_type AS "contentType",byte_count::int AS "byteCount" FROM session_sources WHERE owner_id=$1 AND session_id=$2 ORDER BY created_at,id',
+    [owner, id],
+  );
   return { ...result.rows[0], sources: sources.rows };
 }
 export async function editSession(pool, owner, id, command) {
-  if (!validId(id) || !Number.isSafeInteger(command?.baseRevision) || command.baseRevision < 1) throw new RequestProblem('invalid_request', 400);
+  if (!validId(id) || !Number.isSafeInteger(command?.baseRevision) || command.baseRevision < 1)
+    throw new RequestProblem('invalid_request', 400);
   validateSessionCommand({ ...command, baseRevision: 0 });
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const head = await client.query('SELECT last_cursor FROM change_heads WHERE owner_id=$1 FOR UPDATE', [owner]);
+    const head = await client.query('SELECT last_cursor FROM change_heads WHERE owner_id=$1 FOR UPDATE', [
+      owner,
+    ]);
     if (!head.rowCount) throw new RequestProblem('unavailable', 404);
-    const previous = await client.query('SELECT session_id, receipt, command=$3::jsonb AS matches FROM session_edit_receipts WHERE owner_id=$1 AND operation_id=$2',
-      [owner, command.operationId, command]);
+    const previous = await client.query(
+      'SELECT session_id, receipt, command=$3::jsonb AS matches FROM session_edit_receipts WHERE owner_id=$1 AND operation_id=$2',
+      [owner, command.operationId, command],
+    );
     if (previous.rowCount) {
       const prior = previous.rows[0];
       if (prior.session_id !== id || !prior.matches) throw new RequestProblem('operation_conflict', 409);
       await client.query('COMMIT');
       return prior.receipt;
     }
-    const session = await client.query('SELECT revision FROM sessions WHERE id=$1 AND owner_id=$2 FOR UPDATE', [id, owner]);
+    const session = await client.query(
+      'SELECT revision FROM sessions WHERE id=$1 AND owner_id=$2 FOR UPDATE',
+      [id, owner],
+    );
     if (!session.rowCount) throw new RequestProblem('unavailable', 404);
-    if (Number(session.rows[0].revision) !== command.baseRevision) throw new RequestProblem('operation_conflict', 409);
+    if (Number(session.rows[0].revision) !== command.baseRevision)
+      throw new RequestProblem('operation_conflict', 409);
     const notes = command.draft.playbackNotes ?? [];
     if (notes.length) {
-      const allowed = await client.query('SELECT id FROM session_sources WHERE session_id=$1 AND owner_id=$2', [id, owner]);
-      const permitted = new Set(allowed.rows.map(row => row.id));
-      if (notes.some(note => !permitted.has(note.sourceId))) throw new RequestProblem('invalid_request', 400);
+      const allowed = await client.query(
+        'SELECT id FROM session_sources WHERE session_id=$1 AND owner_id=$2',
+        [id, owner],
+      );
+      const permitted = new Set(allowed.rows.map((row) => row.id));
+      if (notes.some((note) => !permitted.has(note.sourceId)))
+        throw new RequestProblem('invalid_request', 400);
     }
     const nextRevision = command.baseRevision + 1;
-    const cursor = (await client.query('UPDATE change_heads SET last_cursor=last_cursor+1 WHERE owner_id=$1 RETURNING last_cursor', [owner])).rows[0].last_cursor;
-    await client.query('UPDATE sessions SET draft=$2,revision=$3 WHERE id=$1', [id, command.draft, nextRevision]);
+    const cursor = (
+      await client.query(
+        'UPDATE change_heads SET last_cursor=last_cursor+1 WHERE owner_id=$1 RETURNING last_cursor',
+        [owner],
+      )
+    ).rows[0].last_cursor;
+    await client.query('UPDATE sessions SET draft=$2,revision=$3 WHERE id=$1', [
+      id,
+      command.draft,
+      nextRevision,
+    ]);
     await client.query('INSERT INTO session_changes VALUES($1,$2,$3,$4)', [owner, cursor, id, nextRevision]);
-    const receipt = { schemaVersion: 1, sessionId: id, operationId: command.operationId, revision: nextRevision, changeCursor: cursor };
-    await client.query('INSERT INTO session_edit_receipts VALUES($1,$2,$3,$4,$5)', [owner, command.operationId, id, command, receipt]);
+    const receipt = {
+      schemaVersion: 1,
+      sessionId: id,
+      operationId: command.operationId,
+      revision: nextRevision,
+      changeCursor: cursor,
+    };
+    await client.query('INSERT INTO session_edit_receipts VALUES($1,$2,$3,$4,$5)', [
+      owner,
+      command.operationId,
+      id,
+      command,
+      receipt,
+    ]);
     await client.query('COMMIT');
     return receipt;
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
-  } finally { client.release(); }
+  } finally {
+    client.release();
+  }
 }
 
 export async function attachClip(pool, storage, owner, id, operationId, type, bytes) {
   if (!validId(operationId)) throw new RequestProblem('invalid_request', 400);
-  if (!(type === 'video/mp4' && bytes.toString('ascii', 4, 8) === 'ftyp') &&
-      !(type === 'video/webm' && bytes.subarray(0, 4).equals(Buffer.from('1a45dfa3','hex')))) throw new RequestProblem('invalid_request', 415);
+  if (
+    !(type === 'video/mp4' && bytes.toString('ascii', 4, 8) === 'ftyp') &&
+    !(type === 'video/webm' && bytes.subarray(0, 4).equals(Buffer.from('1a45dfa3', 'hex')))
+  )
+    throw new RequestProblem('invalid_request', 415);
   await getSession(pool, owner, id);
   const digest = createHash('sha256').update(bytes).digest('hex');
   const directory = join(storage, 'originals', owner);
@@ -68,19 +117,28 @@ export async function attachClip(pool, storage, owner, id, operationId, type, by
   try {
     await client.query('BEGIN');
     await client.query('SELECT last_cursor FROM change_heads WHERE owner_id=$1 FOR UPDATE', [owner]);
-    const existing = await client.query('SELECT id, session_id, digest, content_type FROM session_sources WHERE owner_id=$1 AND operation_id=$2', [owner, operationId]);
+    const existing = await client.query(
+      'SELECT id, session_id, digest, content_type FROM session_sources WHERE owner_id=$1 AND operation_id=$2',
+      [owner, operationId],
+    );
     if (existing.rowCount) {
       const row = existing.rows[0];
-      if (row.digest !== digest || row.session_id !== id || row.content_type !== type) throw new RequestProblem('operation_conflict', 409);
+      if (row.digest !== digest || row.session_id !== id || row.content_type !== type)
+        throw new RequestProblem('operation_conflict', 409);
       await client.query('COMMIT');
       return { id: row.id, byteCount: bytes.length };
     }
     await writeFile(temp, bytes, { flag: 'wx', mode: 0o600 });
-    try { await link(temp, path); }
-    catch (error) { if (error.code !== 'EEXIST') throw error; }
+    try {
+      await link(temp, path);
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+    }
     const sourceId = randomUUID();
-    await client.query('INSERT INTO session_sources(id,session_id,owner_id,operation_id,digest,content_type,byte_count) VALUES($1,$2,$3,$4,$5,$6,$7)',
-      [sourceId,id,owner,operationId,digest,type,bytes.length]);
+    await client.query(
+      'INSERT INTO session_sources(id,session_id,owner_id,operation_id,digest,content_type,byte_count) VALUES($1,$2,$3,$4,$5,$6,$7)',
+      [sourceId, id, owner, operationId, digest, type, bytes.length],
+    );
     await client.query('COMMIT');
     return { id: sourceId, byteCount: bytes.length };
   } catch (error) {
@@ -88,12 +146,17 @@ export async function attachClip(pool, storage, owner, id, operationId, type, by
     throw error;
   } finally {
     client.release();
-    await unlink(temp).catch(error => { if (error.code !== 'ENOENT') throw error; });
+    await unlink(temp).catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+    });
   }
 }
 export async function privateClip(pool, storage, owner, id) {
   if (!validId(id)) throw new RequestProblem('unavailable', 404);
-  const result = await pool.query('SELECT digest,content_type,byte_count FROM session_sources WHERE id=$1 AND owner_id=$2', [id,owner]);
+  const result = await pool.query(
+    'SELECT digest,content_type,byte_count FROM session_sources WHERE id=$1 AND owner_id=$2',
+    [id, owner],
+  );
   if (!result.rowCount) throw new RequestProblem('unavailable', 404);
   const row = result.rows[0];
   const path = join(storage, 'originals', owner, row.digest);

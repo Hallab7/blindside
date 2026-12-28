@@ -11,11 +11,11 @@ const data = join(dir, 'data');
 const passwordFile = join(dir, 'password');
 const log = join(dir, 'postgres.log');
 const password = randomBytes(24).toString('hex');
-const tool = name => process.env.PG_BIN ? join(process.env.PG_BIN, name) : name;
+const tool = (name) => (process.env.PG_BIN ? join(process.env.PG_BIN, name) : name);
 const probe = createServer();
 await new Promise((resolve, reject) => probe.once('error', reject).listen(0, '127.0.0.1', resolve));
 const { port } = probe.address();
-await new Promise(resolve => probe.close(resolve));
+await new Promise((resolve) => probe.close(resolve));
 
 function run(name, args) {
   const output = join(dir, 'control.log');
@@ -33,18 +33,36 @@ function run(name, args) {
 let started = false;
 try {
   writeFileSync(passwordFile, password, { mode: 0o600 });
-  run('initdb', ['-D', data, '-U', 'blindside_test', '--pwfile', passwordFile, '-A', 'scram-sha-256', '--no-locale', '-E', 'UTF8']);
+  run('initdb', [
+    '-D',
+    data,
+    '-U',
+    'blindside_test',
+    '--pwfile',
+    passwordFile,
+    '-A',
+    'scram-sha-256',
+    '--no-locale',
+    '-E',
+    'UTF8',
+  ]);
   rmSync(passwordFile);
   run('pg_ctl', ['-D', data, '-l', log, '-o', '-h 127.0.0.1 -p ' + port, '-w', 'start']);
   started = true;
   const result = spawnSync(process.execPath, ['--test', 'tests/*.test.mjs'], {
-    stdio: 'inherit', env: { ...process.env, BLINDSIDE_TEST_DATABASE_URL:
-      'postgresql://blindside_test:' + password + '@127.0.0.1:' + port + '/postgres' },
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      BLINDSIDE_TEST_DATABASE_URL:
+        'postgresql://blindside_test:' + password + '@127.0.0.1:' + port + '/postgres',
+    },
   });
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;
 } catch (error) {
-  try { console.error(readFileSync(log, 'utf8')); } catch {}
+  try {
+    console.error(readFileSync(log, 'utf8'));
+  } catch {}
   throw error;
 } finally {
   if (started) run('pg_ctl', ['-D', data, '-m', 'fast', '-w', 'stop']);

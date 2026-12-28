@@ -7,7 +7,8 @@ const check = process.argv.includes('--check');
 
 function render(language) {
   const output = ['// Generated from contracts/openapi.json. Run npm run generate.'];
-  if (language === 'kt') output.push('package football.blindside.contracts', '', 'import kotlinx.serialization.Serializable');
+  if (language === 'kt')
+    output.push('package football.blindside.contracts', '', 'import kotlinx.serialization.Serializable');
   const scalars = {
     ts: { string: 'string', integer: 'number' },
     swift: { string: 'String', integer: 'Int64' },
@@ -24,7 +25,8 @@ function render(language) {
       return { ts: item + '[]', swift: '[' + item + ']', kt: 'List<' + item + '>' }[language];
     }
     if (language === 'ts' && Object.hasOwn(schema, 'const')) return JSON.stringify(schema.const);
-    if (language === 'ts' && schema.enum) return schema.enum.map(value => JSON.stringify(value)).join(' | ');
+    if (language === 'ts' && schema.enum)
+      return schema.enum.map((value) => JSON.stringify(value)).join(' | ');
     if (!scalars[schema.type]) throw new Error('Unsupported schema type ' + schema.type);
     return scalars[schema.type];
   }
@@ -33,13 +35,28 @@ function render(language) {
     if (schema.type !== 'object') continue;
     output.push('');
     const fields = Object.entries(schema.properties);
-    const optional = key => !schema.required.includes(key);
+    const optional = (key) => !schema.required.includes(key);
     if (language === 'ts') {
-      output.push('export interface ' + name + ' {', ...fields.map(([key, field]) => '  ' + key + (optional(key) ? '?: ' : ': ') + type(field) + ';'), '}');
+      output.push(
+        'export interface ' + name + ' {',
+        ...fields.map(([key, field]) => '  ' + key + (optional(key) ? '?: ' : ': ') + type(field) + ';'),
+        '}',
+      );
     } else if (language === 'swift') {
-      output.push('struct ' + name + ': Codable, Equatable {', ...fields.map(([key, field]) => '    let ' + key + ': ' + type(field) + (optional(key) ? '?' : '')), '}');
+      output.push(
+        'struct ' + name + ': Codable, Equatable {',
+        ...fields.map(([key, field]) => '    let ' + key + ': ' + type(field) + (optional(key) ? '?' : '')),
+        '}',
+      );
     } else {
-      output.push('@Serializable', 'data class ' + name + '(', ...fields.map(([key, field]) => '    val ' + key + ': ' + type(field) + (optional(key) ? '? = null,' : ',')), ')');
+      output.push(
+        '@Serializable',
+        'data class ' + name + '(',
+        ...fields.map(
+          ([key, field]) => '    val ' + key + ': ' + type(field) + (optional(key) ? '? = null,' : ','),
+        ),
+        ')',
+      );
     }
   }
   return output.join('\n') + '\n';

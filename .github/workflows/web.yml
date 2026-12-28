@@ -1,0 +1,41 @@
+name: Web journey
+on:
+  push:
+    paths: ['clients/web/**', 'service/**', 'src/**', 'contracts/**', 'tests/browser/**', 'package*.json', '.github/workflows/web.yml']
+  pull_request:
+    paths: ['clients/web/**', 'service/**', 'src/**', 'contracts/**', 'tests/browser/**', 'package*.json', '.github/workflows/web.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18.3
+        env:
+          POSTGRES_USER: blindside_verification
+          POSTGRES_DB: blindside_verification
+          POSTGRES_PASSWORD: verification-fixture
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      BLINDSIDE_ENV: verification
+      BLINDSIDE_PORT: '4311'
+      BLINDSIDE_DATABASE_URL: postgresql://blindside_verification:verification-fixture@127.0.0.1:5432/blindside_verification
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - run: npm ci --ignore-scripts
+      - run: npm run build:web
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Exercise a clean browser against the service
+        run: |
+          export BLINDSIDE_PRIVATE_ROOT="$RUNNER_TEMP/blindside-web"
+          node service/start.mjs > "$RUNNER_TEMP/web.log" 2>&1 &
+          service_pid=$!
+          trap 'kill "$service_pid" || true' EXIT
+          curl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:4311/ -o /dev/null
+          node tests/browser/week-one.mjs

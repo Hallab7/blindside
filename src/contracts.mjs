@@ -34,7 +34,7 @@ export function validateSessionCommand(command) {
     throw new RequestProblem('invalid_request', 400);
   }
   const markers = command.draft.markers;
-  if (new Set(markers.map(item => item.id)).size !== markers.length) {
+  if (new Set(markers.map((item) => item.id)).size !== markers.length) {
     throw new RequestProblem('invalid_request', 400);
   }
   return command;

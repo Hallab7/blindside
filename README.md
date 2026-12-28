@@ -8,7 +8,7 @@ Blindside is designed for players who can borrow a teammate’s phone, film a tr
 
 **Project state · In development**
 
-Implementation has started with the shared session contract and PostgreSQL command handler. The walkthrough below describes the planned product. See [local development](docs/development.md) to run the implementation checks.
+The local notebook supports sign-in, device recovery, private sessions, short clip imports and timestamp notes. PostgreSQL persists the session history. The roadmap below describes the intended training experience. See [local development](docs/development.md) to run the web application, build the native clients and exercise the checks.
 
 ## What a week looks like
 

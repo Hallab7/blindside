@@ -18,12 +18,14 @@ test('missing and crossed environment settings fail before launch', () => {
   assert.throws(() => environment({ ...input, BLINDSIDE_PRIVATE_ROOT: '' }), /PRIVATE_ROOT/);
 });
 
-test('verification, pilot and reviewer have isolated database principals, records and private storage', async t => {
+test('verification, pilot and reviewer have isolated database principals, records and private storage', async (t) => {
   const source = new URL(process.env.BLINDSIDE_TEST_DATABASE_URL);
   const admin = new pg.Client({ connectionString: source.toString() });
   await admin.connect();
   const dir = await mkdtemp(join(tmpdir(), 'blindside-environments-'));
-  const databases = [], roles = [], pools = [];
+  const databases = [],
+    roles = [],
+    pools = [];
   t.after(async () => {
     try {
       for (const pool of pools) await pool.end();
@@ -48,7 +50,11 @@ test('verification, pilot and reviewer have isolated database principals, record
     url.username = role;
     url.password = password;
     url.pathname = '/' + role;
-    const config = environment({ BLINDSIDE_ENV: stage, BLINDSIDE_DATABASE_URL: url.toString(), BLINDSIDE_PRIVATE_ROOT: dir });
+    const config = environment({
+      BLINDSIDE_ENV: stage,
+      BLINDSIDE_DATABASE_URL: url.toString(),
+      BLINDSIDE_PRIVATE_ROOT: dir,
+    });
     const pool = await openEnvironment(config);
     pools.push(pool);
     // Restarting must not replay or alter an applied migration.

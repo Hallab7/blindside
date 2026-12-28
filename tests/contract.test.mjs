@@ -12,14 +12,55 @@ test('match keeps venue time, period offset and signed rational frame timestamp'
 });
 
 for (const [name, edit, code] of [
-  ['unknown schema', x => { x.schemaVersion = 2; }, 'unsupported_schema'],
-  ['frame clock in period field', x => { x.draft.markers[0].offset.unit = 'source_pts'; }],
-  ['unrepresentable timestamp', x => { x.draft.markers[0].frame.value = 2 ** 53; }],
-  ['zero time base', x => { x.draft.markers[0].frame.timeBaseDenominator = 0; }],
-  ['unknown time zone', x => { x.draft.schedule.timeZone = 'Any/Where'; }],
-  ['impossible date', x => { x.draft.schedule.localDate = '2026-02-29'; }],
-  ['duplicate marker', x => { x.draft.markers.push(x.draft.markers[0]); }],
-  ['spoofed owner', x => { x.ownerId = 'another-player'; }],
+  [
+    'unknown schema',
+    (x) => {
+      x.schemaVersion = 2;
+    },
+    'unsupported_schema',
+  ],
+  [
+    'frame clock in period field',
+    (x) => {
+      x.draft.markers[0].offset.unit = 'source_pts';
+    },
+  ],
+  [
+    'unrepresentable timestamp',
+    (x) => {
+      x.draft.markers[0].frame.value = 2 ** 53;
+    },
+  ],
+  [
+    'zero time base',
+    (x) => {
+      x.draft.markers[0].frame.timeBaseDenominator = 0;
+    },
+  ],
+  [
+    'unknown time zone',
+    (x) => {
+      x.draft.schedule.timeZone = 'Any/Where';
+    },
+  ],
+  [
+    'impossible date',
+    (x) => {
+      x.draft.schedule.localDate = '2026-02-29';
+    },
+  ],
+  [
+    'duplicate marker',
+    (x) => {
+      x.draft.markers.push(x.draft.markers[0]);
+    },
+  ],
+  [
+    'spoofed owner',
+    (x) => {
+      x.ownerId = 'another-player';
+    },
+  ],
 ]) {
   test('reject ' + name + ' preserving the submitted draft', () => {
     const command = JSON.parse(original);

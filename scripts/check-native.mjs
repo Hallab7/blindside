@@ -9,7 +9,7 @@ const swift = process.argv[2];
 const codecs = swift ? [kotlin, [swift]] : [kotlin];
 let current = fixture;
 for (const [executable, ...args] of codecs) {
-  const run = input => {
+  const run = (input) => {
     const result = spawnSync(executable, args, { input: JSON.stringify(input), encoding: 'utf8' });
     if (result.error) throw result.error;
     return result;
@@ -24,4 +24,6 @@ for (const [executable, ...args] of codecs) {
     assert.equal(run(invalid).status, 1, 'Unexpected native decoder result');
   }
 }
-console.log('Passed round trip and incompatible schema/unit rejection on ' + codecs.length + ' native codec(s).');
+console.log(
+  'Passed round trip and incompatible schema/unit rejection on ' + codecs.length + ' native codec(s).',
+);

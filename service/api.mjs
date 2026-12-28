@@ -3,7 +3,7 @@ import { pipeline } from 'node:stream/promises';
 import { RequestProblem } from '../src/contracts.mjs';
 import { issueInvitation, claimInvitation } from './invitations.mjs';
 import { workspaces, createTeamWorkspace } from './workspaces.mjs';
-import { readJson } from './http.mjs';
+import { readBody, readJson } from './http.mjs';
 import { createSession } from './sessions.mjs';
 import { requestCode, confirmCode, currentDevice, devices, revokeDevice } from './identity.mjs';
 import { listSessions, getSession, editSession, attachClip, privateClip } from './workspace.mjs';
@@ -15,17 +15,6 @@ function presentedToken(req, name) {
     .map((part) => part.trim())
     .find((part) => part.startsWith(name + '='))
     ?.slice(name.length + 1);
-}
-
-async function readClip(req) {
-  const chunks = [];
-  let count = 0;
-  for await (const chunk of req) {
-    count += chunk.length;
-    if (count > 32 * 1024 * 1024) throw new RequestProblem('quota_exceeded', 413);
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks, count);
 }
 
 async function serveClip(req, res, clip) {
@@ -133,7 +122,7 @@ export function applicationApi({ pool, config, deliver, origin }) {
             session[1],
             req.headers['idempotency-key'],
             req.headers['content-type'],
-            await readClip(req),
+            await readBody(req, 32 * 1024 * 1024, 'quota_exceeded'),
           ),
         );
       }

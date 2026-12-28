@@ -33,6 +33,8 @@ try {
   await page.getByRole('button', { name: 'Create session' }).click();
   await page.waitForURL('**/app/sessions/*');
   const privateUrl = page.url();
+  await page.reload();
+  await page.getByRole('heading', { name: 'Sunday fixture' }).waitFor();
   await page.getByLabel('Video file').setInputFiles('clients/web/public/training-pass.mp4');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Add private clip' }).click();
@@ -64,14 +66,30 @@ try {
   assert.equal(protectedResponse.status(),404);
   await guest.close();
   await page.getByRole('link', { name: '← My sessions' }).click();
-  await page.getByText('Signed-in devices').click();
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await page.waitForURL('**/login');
+  await page.waitForURL('**/app');
+  await page.getByRole('heading', { name: 'New session' }).waitFor();
+  async function signOut() {
+    await page.getByText('Signed-in devices').click();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.waitForURL('**/login');
+  }
+  await page.getByLabel('Session title').fill('Unsent private note');
+  await signOut();
   await page.goto(privateUrl);
   await page.waitForURL(url => url.pathname === '/login' && url.searchParams.get('next') === new URL(privateUrl).pathname);
   assert.equal(await page.getByRole('heading', { name: 'Thursday return' }).count(), 0);
+  await page.goto('/login');
+  await login(page, guestEmail, config.storage);
+  await page.waitForURL('**/app');
+  const title = page.getByLabel('Session title');
+  assert.equal(await title.inputValue(), '');
+  await title.fill('Contributor draft');
+  await signOut();
+  await login(page, email, config.storage);
+  await page.waitForURL('**/app');
+  await page.waitForFunction(() => document.querySelector('input[placeholder="Sunday five-a-side"]')?.value === 'Unsent private note');
   console.log(
-    'Passed public entry, mobile layout, sign-in, draft restoration, original upload, private playback, rename and sign-out.',
+    'Passed public entry, mobile layout, private playback, invitations, account switching and draft recovery.',
   );
 } finally {
   await browser.close();

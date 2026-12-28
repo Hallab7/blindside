@@ -7,6 +7,7 @@ import { codeDelivery } from './delivery.mjs';
 import { applicationApi } from './api.mjs';
 
 const config = environment();
+process.env.BLINDSIDE_PORT = String(config.port);
 const origin = process.env.BLINDSIDE_ORIGIN ?? 'http://127.0.0.1:' + config.port;
 const deliver = codeDelivery(config);
 const pool = await openEnvironment(config);

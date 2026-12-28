@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import pg from 'pg';
 import { migrate } from '../service/bootstrap.mjs';
 import { applicationApi } from '../service/api.mjs';
@@ -84,6 +85,16 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   assert.equal(crossed.status, 409);
   assert.deepEqual(await (await call('sessions', 'GET', undefined, other.token)).json(), []);
   const created = await (await call('sessions', 'POST', payload, phone.token)).json();
+  const padding = 'x'.repeat(1024 * 1024);
+  const oversized = await call('sessions', 'POST', { padding }, phone.token);
+  assert.equal(oversized.status, 413);
+  const chunked = await fetch(origin + '/v1/sessions', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + phone.token, 'Content-Type': 'application/json' },
+    body: Readable.from([padding, 'x']),
+    duplex: 'half',
+  });
+  assert.equal(chunked.status, 413);
   const id = created.sessionId;
   const invitation = { sessionId: id, email: 'two@example.test', operationId: randomUUID() };
   const invited = await (await call('invitations', 'POST', invitation, phone.token)).json();
@@ -113,6 +124,8 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   const first = await upload();
   assert.equal(first.status, 200);
   const attached = await first.json();
+  const object = join(storage, 'originals', phone.accountId, createHash('sha256').update(clip).digest('hex'));
+  await rm(object);
   assert.deepEqual(await (await upload()).json(), attached);
   const read = await call('sources/' + attached.id, 'GET', undefined, second.token);
   assert.deepEqual(Buffer.from(await read.arrayBuffer()), clip);

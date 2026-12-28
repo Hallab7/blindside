@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
-import { link, mkdir, unlink, writeFile, stat } from 'node:fs/promises';
+import { mkdir, rename, unlink, writeFile, stat } from 'node:fs/promises';
 import { validateSessionCommand, RequestProblem } from '../src/contracts.mjs';
 
 export const validId = (value) =>
@@ -125,14 +125,13 @@ export async function attachClip(pool, storage, owner, id, operationId, type, by
       const row = existing.rows[0];
       if (row.digest !== digest || row.session_id !== id || row.content_type !== type)
         throw new RequestProblem('operation_conflict', 409);
-      await client.query('COMMIT');
-      return { id: row.id, byteCount: bytes.length };
     }
-    await writeFile(temp, bytes, { flag: 'wx', mode: 0o600 });
-    try {
-      await link(temp, path);
-    } catch (error) {
-      if (error.code !== 'EEXIST') throw error;
+    // A byte-identical retry also repairs a missing or interrupted local object.
+    await writeFile(temp, bytes, { flag: 'wx', mode: 0o600, flush: true });
+    await rename(temp, path);
+    if (existing.rowCount) {
+      await client.query('COMMIT');
+      return { id: existing.rows[0].id, byteCount: bytes.length };
     }
     const sourceId = randomUUID();
     await client.query(

@@ -109,6 +109,17 @@ class Notebook(private val app: Application) : AndroidViewModel(app) {
         val record = JSONObject(api.request("sessions/" + id,token=token))
         selected=record;source=record.getJSONArray("sources").optJSONObject(0)?.getString("id")
     }
+    private fun captureFile(id:String):File {
+        val dir=File(app.filesDir,"capture/"+owner).also {it.mkdirs()};return File(dir,id+".mp4")
+    }
+    fun captureUri(id:String):Uri {
+        val file=captureFile(id);check(file.length()==0L){"Upload the saved capture first."}
+        return androidx.core.content.FileProvider.getUriForFile(app,app.packageName+".capture",file)
+    }
+    suspend fun finishCapture(id:String){
+        val file=captureFile(id);check(file.length()>0){"No saved camera footage."}
+        upload(androidx.core.content.FileProvider.getUriForFile(app,app.packageName+".capture",file));file.delete()
+    }
     suspend fun upload(uri: Uri) {
         val id = checkNotNull(selected).getString("id")
         val prefs = journal()
@@ -116,6 +127,11 @@ class Notebook(private val app: Application) : AndroidViewModel(app) {
         val saved = prefs.getString(key,null)?.let { JSONObject(it) }
         val operation = if (saved?.optString("uri") == uri.toString()) saved.getString("id") else newId()
         check(prefs.edit().putString(key,JSONObject().put("uri",uri.toString()).put("id",operation).toString()).commit())
+        val size=app.contentResolver.openAssetFileDescriptor(uri,"r")?.use { it.length } ?: -1L
+        if(size>32*1024*1024){
+            importParts(app,api,checkNotNull(token),uri,id,operation,size)
+            prefs.edit().remove(key).apply();open(id);return
+        }
         val file = File.createTempFile("clip-", ".part",app.cacheDir)
         try {
             withContext(Dispatchers.IO) {

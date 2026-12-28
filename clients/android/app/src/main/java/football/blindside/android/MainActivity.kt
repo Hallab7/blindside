@@ -22,6 +22,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
+@Composable
+private fun OutboundCapture(store:Notebook,id:String,start:(Uri)->Unit){
+    Button(enabled=!store.busy,onClick={try{start(store.captureUri(id))}catch(e:Exception){store.message="Camera unavailable. Choose a video from Files."}}){Text("Record training video")}
+    TextButton(enabled=!store.busy,onClick={store.perform {store.finishCapture(id)}}){Text("Resume saved camera footage")}
+}
+
 class MainActivity : ComponentActivity() {
     private val notebook: Notebook by viewModels()
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,6 +44,8 @@ class MainActivity : ComponentActivity() {
 private fun NotebookScreen(store: Notebook) {
     var address by rememberSaveable { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
+    var training by rememberSaveable(store.token != null) { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled=training) {training=false}
     val record = store.selected
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()
         .verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
@@ -52,7 +60,8 @@ private fun NotebookScreen(store: Notebook) {
                 Button(onClick={store.perform {store.confirm(code);code=""}},enabled=!store.busy && code.isNotBlank()) {Text("Open my sessions")}
                 TextButton(onClick={store.challenge="";code=""}) {Text("Use another address")}
             }
-        } else if (record == null) {
+        } else if(training) { NativeTraining(store){training=false} } else if (record == null) {
+            OutlinedButton(onClick={training=true}){Text("Decisions and field practice")}
             Text(store.email)
             var switcher by remember { mutableStateOf(false) }
             var creatingTeam by remember { mutableStateOf(false) }
@@ -99,7 +108,10 @@ private fun NotebookScreen(store: Notebook) {
             for ((index,item) in record.getJSONArray("sources").objects().withIndex()) {
                 TextButton(onClick={store.source=item.getString("id")}) {Text("Recording " + (index+1))}
             }
+            val capture=rememberLauncherForActivityResult(ActivityResultContracts.CaptureVideo()){ ok -> if(ok) store.perform {store.finishCapture(id)} }
+            if(consent){OutboundCapture(store,id){capture.launch(it)}}
             val source=store.source
+            if(source!=null)PublishDecision(store,source)
             if (source!=null) key(source) {
                 var player by remember {mutableStateOf<VideoView?>(null)}
                 val notes=record.getJSONObject("draft").optJSONArray("playbackNotes")?.objects().orEmpty().filter {it.getString("sourceId")==source}

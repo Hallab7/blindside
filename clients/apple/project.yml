@@ -38,6 +38,32 @@ targetTemplates:
         Reviewer:
           BLINDSIDE_ENV: reviewer
 targets:
+  PhoneJourney:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: BlindsidePhone
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: football.blindside.phone.journey
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: BlindsidePhone
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+  PadJourney:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: BlindsidePad
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: football.blindside.pad.journey
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: BlindsidePad
+        TARGETED_DEVICE_FAMILY: "2"
+        SWIFT_VERSION: "5.0"
   BlindsidePhone:
     templates: [Application]
     settings:
@@ -55,11 +81,17 @@ schemes:
     build:
       targets:
         BlindsidePhone: all
+    test:
+      config: Verification
+      targets: [PhoneJourney]
     run:
       config: Development
   BlindsidePad:
     build:
       targets:
         BlindsidePad: all
+    test:
+      config: Verification
+      targets: [PadJourney]
     run:
       config: Development

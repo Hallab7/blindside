@@ -22,5 +22,6 @@ xcuserdata/
 *.mobileprovision
 .DS_Store
 clients/apple/Blindside.xcodeproj/
+clients/apple/UITests/VerificationKey.txt
 clients/android/.kotlin/
 clients/android/.idea/

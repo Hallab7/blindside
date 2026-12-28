@@ -178,7 +178,7 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   await exerciseIngest({call,origin,id,phone,other,clip});
   if(process.env.BLINDSIDE_LONG_TEST_MOVIE) {
     const {longUpload}=await import('./long-upload.mjs');
-    await longUpload({path:process.env.BLINDSIDE_LONG_TEST_MOVIE,origin,call,phone,id});
+    await longUpload({path:process.env.BLINDSIDE_LONG_TEST_MOVIE,origin,call,phone,id,team:club.id,teammate:other});
   }
   const uploadId = randomUUID();
   const upload = () =>

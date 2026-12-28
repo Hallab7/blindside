@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash,randomUUID} from 'node:crypto';
 import {open,stat} from 'node:fs/promises';
 
-export async function longUpload({path,origin,call,phone,id}) {
+export async function longUpload({path,origin,call,phone,id,team,teammate}) {
   const size=(await stat(path)).size;
   assert.ok(size>2*1024**3);
   const command={operationId:randomUUID(),sessionId:id,privateReview:true,name:'Synthetic 90-minute match.mp4',bytes:size};
@@ -34,5 +34,17 @@ export async function longUpload({path,origin,call,phone,id}) {
   assert.equal(returned.status,206);assert.equal((await returned.arrayBuffer()).byteLength,1024);
   const timeline=await (await call('sessions/'+id+'/timeline','GET',undefined,phone.token)).json();
   assert.equal(timeline.metadata.find(m=>m.id===receipt.sourceId).data.durationMs,5400000);
-  console.log('Verified 90-minute original, '+size+' bytes, '+total+' parts and three resumptions.');
+  const share=await call('team-reviews','POST',{teamId:team,sourceId:receipt.sourceId,operationId:randomUUID(),
+    title:'Last-minute support run',recipients:[teammate.accountId],terms:{purpose:'private-training',
+      audience:'named-team-recipients',adultConfirmed:true,audio:false,participants:'Generated test fixture',
+      venue:'Illustrated training ground',startMs:5397000,endMs:5399000,expiresAt:new Date(Date.now()+86400000).toISOString()}},phone.token);
+  assert.equal(share.status,200);
+  const review=(await share.json()).id;
+  const segment=await call('team-reviews/'+review+'/movie','GET',undefined,teammate.token);
+  assert.equal(segment.status,200);
+  const clipSize=(await segment.arrayBuffer()).byteLength;
+  assert.ok(clipSize>128 && clipSize<32*1024**2);
+  await call('team-reviews/'+review,'DELETE',undefined,phone.token);
+  assert.equal((await call('team-reviews/'+review+'/movie','GET',undefined,teammate.token)).status,404);
+  console.log('Verified 90-minute original, '+size+' bytes, '+total+' parts, three resumptions and a two-second teammate review near full time.');
 }

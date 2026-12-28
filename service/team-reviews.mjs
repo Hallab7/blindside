@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+
 import { RequestProblem } from '../src/contracts.mjs';
 import { validId, privateClip } from './workspace.mjs';
 import { transaction } from './transaction.mjs';
@@ -48,8 +48,7 @@ export async function publishTeamReview(pool, storage, owner, input) {
   const prior = await previous(pool);
   if (prior) return { id: prior };
   const source = await privateClip(pool, storage, owner, sourceId);
-  if (source.size > 32 * 1024 * 1024) throw new RequestProblem('quota_exceeded', 413);
-  const movie = await renderRange(storage, await readFile(source.path), terms);
+  const movie = await renderRange(storage, source.path, terms);
   return transaction(pool, async (client) => {
     await client.query('SELECT id FROM team_workspaces WHERE id=$1 FOR UPDATE', [teamId]);
     await requireAuthor(client);

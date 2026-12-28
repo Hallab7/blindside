@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { mkdtemp, readFile, rm, writeFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { RequestProblem } from '../src/contracts.mjs';
+import { inspectMovie } from './media-inspection.mjs';
 
 const run = promisify(execFile);
 export async function renderRange(storage, bytes, terms) {
@@ -11,6 +12,8 @@ export async function renderRange(storage, bytes, terms) {
     const input = typeof bytes === 'string' ? bytes : join(folder, 'input.media');
     const output = join(folder, 'review.mp4');
     if (typeof bytes !== 'string') await writeFile(input, bytes, { mode: 0o600 });
+    const metadata = await inspectMovie(input);
+    if (terms.endMs > metadata.durationMs) throw new RequestProblem('invalid_request', 422);
     const args = [
       '-nostdin',
       '-v',
@@ -19,10 +22,10 @@ export async function renderRange(storage, bytes, terms) {
       'file',
       '-format_whitelist',
       'mov,matroska,webm',
-      '-i',
-      input,
       '-ss',
       String(terms.startMs / 1000),
+      '-i',
+      input,
       '-t',
       String((terms.endMs - terms.startMs) / 1000),
       '-map',
@@ -42,7 +45,7 @@ export async function renderRange(storage, bytes, terms) {
     ];
     if (terms.audio) args.push('-map', '0:a:0?', '-c:a', 'aac');
     else args.push('-an');
-    args.push('-threads', '2', '-movflags', '+faststart', '-progress', 'pipe:1', output);
+    args.push('-threads', '2', '-movflags', '+faststart', '-fs', String(32 * 1024 ** 2 + 1), '-progress', 'pipe:1', output);
     const { stdout } = await run(process.env.BLINDSIDE_FFMPEG || 'ffmpeg', args, {
       timeout: 120000,
       windowsHide: true,

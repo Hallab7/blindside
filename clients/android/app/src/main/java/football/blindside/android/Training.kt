@@ -39,6 +39,10 @@ fun NativeTraining(store:Notebook,back:()->Unit) {
     }
     TextButton(onClick={if(selected.isEmpty())back() else {selected="";detail=null}}){Text(if(selected.isEmpty())"Back to sessions" else "Back to training")}
     if(selected.isEmpty()){
+        var panel by rememberSaveable {mutableStateOf("decisions")}
+        for(mode in listOf("decisions","schedule","downloads"))FilterChip(selected=panel==mode,onClick={panel=mode},label={Text(mode)})
+        if(panel=="schedule"){NativeSchedule(store);return}
+        if(panel=="downloads"){OfflineShelf(store);return}
         Text("Decisions",style=MaterialTheme.typography.headlineMedium)
         if(rows.isEmpty())Text("Your published and assigned decisions appear here.")
         for(row in rows)OutlinedButton(onClick={selected=row.getString("id")}){Text(row.getString("question"))}
@@ -91,6 +95,7 @@ fun NativeTraining(store:Notebook,back:()->Unit) {
             Text("First response: "+response.getString("choice"));Text(response.getString("reason"))
             if(revealed){
                 Text(lesson.getString("outcome"))
+                if(lesson.optBoolean("author"))OfflineShelf(store,selected)
                 if(lesson.optBoolean("paired"))TextButton(onClick={opposite=!opposite}){Text("Switch angle")}
                 var reflection by rememberSaveable(selected) {mutableStateOf(lesson.optString("reflection"))}
                 OutlinedTextField(reflection,{reflection=it},label={Text("Private reflection")})

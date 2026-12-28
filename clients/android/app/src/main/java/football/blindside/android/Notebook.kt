@@ -34,6 +34,8 @@ class Notebook(private val app: Application) : AndroidViewModel(app) {
     private val vault = DeviceVault(app)
     private var grant by mutableStateOf(vault.load())
     val token get() = grant?.getString("token")
+    val activeOwner get() = grant?.optString("accountId")
+    val activeDevice get() = grant?.optString("deviceId")
     private val owner get() = checkNotNull(grant).getString("accountId")
     private fun journal() = app.getSharedPreferences("notebook-" + owner,Context.MODE_PRIVATE)
     var challenge by mutableStateOf("")

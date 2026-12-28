@@ -2,6 +2,12 @@ import SwiftUI
 import AVKit
 import CryptoKit
 
+private struct PlaybackCheckpoint: Decodable {
+    let revision: Int
+    let phase: String
+    let positionMs: Int
+}
+
 struct DecisionRow: Decodable, Identifiable {
     let id: String
     let question: String
@@ -87,6 +93,7 @@ struct TrainingView: View {
     @State private var newCue = ""
     @State private var operation = UUID().uuidString
     @State private var angle = "reveal"
+    @State private var checkpoint: PlaybackCheckpoint?
     @Environment(\.horizontalSizeClass) private var width
 
     var body: some View {
@@ -97,6 +104,22 @@ struct TrainingView: View {
                     Text(lesson.question).font(.title.bold())
                     Text(lesson.outcome == nil ? "Approach" : "Review").font(.caption)
                     if let player = store.player { VideoPlayer(player:player).aspectRatio(16/9,contentMode:.fit) }
+                    if let player = store.player, let current = checkpoint {
+                        Button("Save position for another device") {
+                            store.perform {
+                                let seconds = player.currentTime().seconds
+                                guard seconds.isFinite else { return }
+                                let input: [String:Any] = ["operationId":UUID().uuidString,
+                                    "positionMs":Int((min(90,max(0,seconds)) * 1000).rounded()),
+                                    "revision":current.revision,"phase":current.phase]
+                                let path = "lessons/" + lesson.id + "/checkpoint"
+                                try await store.send(path,input)
+                                checkpoint = try await store.read(path,as:PlaybackCheckpoint.self)
+                                store.message = "Position saved."
+                            }
+                        }
+                    }
+                    CoachDiscussion(store:store,lesson:lesson).id(lesson.id)
                     if let answer = lesson.response {
                         Text("First response: " + answer.choice).font(.headline)
                         Text(answer.reason)
@@ -160,7 +183,15 @@ struct TrainingView: View {
         store.clearPlayback()
         let current = try await store.read("lessons/" + id,as:DecisionDetail.self)
         detail=current; choice=current.options.first ?? "";reason="";reflection=current.reflection ?? "";angle="reveal";operation=UUID().uuidString
-        if current.outcome != nil || current.response == nil { try await store.playDecision(id,phase:current.outcome == nil ? "approach" : "reveal") }
+        checkpoint = nil
+        if current.outcome != nil || current.response == nil {
+            let saved = try await store.read("lessons/" + id + "/checkpoint",as:PlaybackCheckpoint.self)
+            try await store.playDecision(id,phase:saved.phase)
+            checkpoint = saved
+            if saved.positionMs > 0 {
+                await store.player?.seek(to: CMTime(value:Int64(saved.positionMs),timescale:1000))
+            }
+        }
     }
 }
 

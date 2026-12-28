@@ -69,13 +69,31 @@ fun NativeTraining(store:Notebook,back:()->Unit) {
         var opposite by rememberSaveable(selected) { mutableStateOf(false) }
         val phase=if(revealed){if(opposite)"opposite" else "reveal"}else "approach"
         Text(lesson.getString("question"),style=MaterialTheme.typography.headlineMedium)
+        CoachDiscussion(store,lesson)
         if(response==null || revealed)key(selected,phase){
+            var saved by remember { mutableStateOf<JSONObject?>(null) }
+            var movie by remember { mutableStateOf<VideoView?>(null) }
+            LaunchedEffect(root,phase) {
+                try { saved=JSONObject(store.api.request(root+"/checkpoint",token=store.token)) }
+                catch(e:Exception){ store.message=e.message.orEmpty() }
+            }
+            if(saved != null) {
             AndroidView(modifier=Modifier.fillMaxWidth().aspectRatio(16f/9f),factory={context->
                 VideoView(context).also { view ->
+                    movie = view
+                    view.setOnPreparedListener { view.seekTo(saved?.optInt("positionMs") ?: 0) }
                     view.setMediaController(MediaController(context).apply {setAnchorView(view)})
                     view.setVideoURI(Uri.parse(store.api.address(root+"/"+phase)),mapOf("Authorization" to "Bearer "+store.token))
                 }
             },onRelease={it.stopPlayback()})
+            TextButton(enabled=!store.busy && movie != null,onClick={store.perform {
+                val checkpoint=checkNotNull(saved)
+                saved=store.write(root+"/checkpoint",command("operationId" to UUID.randomUUID().toString(),
+                    "revision" to checkpoint.getInt("revision"),"phase" to checkpoint.getString("phase"),
+                    "positionMs" to (movie?.currentPosition ?: 0).coerceIn(0,90000)))
+                store.message="Position saved."
+            }}){ Text("Save position for another device") }
+            }
         }
         if(response==null){
             val choices=lesson.getJSONArray("options")

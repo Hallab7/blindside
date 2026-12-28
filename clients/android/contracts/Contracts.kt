@@ -159,3 +159,17 @@ data class SourceReceipt(
     val id: String,
     val byteCount: Long,
 )
+
+@Serializable
+data class WorkspaceSummary(
+    val id: String,
+    val name: String,
+    val kind: String,
+    val role: String,
+)
+
+@Serializable
+data class CreateTeamWorkspace(
+    val name: String,
+    val operationId: String,
+)

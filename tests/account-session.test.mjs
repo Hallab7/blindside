@@ -71,6 +71,12 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   const second = await enter(email, 'iPad');
   assert.equal(phone.accountId, second.accountId);
   const other = await enter('two@example.test', 'Web');
+  const teamCommand = {name:'Sunday squad',operationId:randomUUID()};
+  const team = await (await call('workspaces','POST',teamCommand,phone.token)).json();
+  assert.equal(team.role,'manager');
+  assert.deepEqual(await (await call('workspaces','POST',teamCommand,phone.token)).json(),team);
+  assert.equal((await (await call('workspaces','GET',undefined,second.token)).json()).length,2);
+  assert.equal((await (await call('workspaces','GET',undefined,other.token)).json()).length,1);
   const payload = JSON.parse(await readFile('contracts/fixtures/create-session.json'));
   const crossed = await call('sessions', 'POST', payload, other.token, {
     'X-Expected-Account': phone.accountId,

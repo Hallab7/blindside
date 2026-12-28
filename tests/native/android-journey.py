@@ -31,7 +31,11 @@ def tree():
 def control(label=None, kind=None, wait=40):
     end = time.monotonic() + wait
     while time.monotonic() < end:
-        for item in tree().iter("node"):
+        nodes = list(tree().iter("node"))
+        if any(item.get("resource-id") == "android:id/mediacontroller_progress" for item in nodes):
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+            continue
+        for item in nodes:
             if kind and item.get("class") != kind:
                 continue
             if label and label not in (item.get("text"), item.get("content-desc")):
@@ -50,6 +54,8 @@ def tap(item):
 def fill(value):
     tap(control(kind="android.widget.EditText"))
     time.sleep(.7)
+    adb("shell","input","keycombination","KEYCODE_CTRL_LEFT","KEYCODE_A")
+    adb("shell","input","keyevent","KEYCODE_DEL")
     for pos in range(0,len(value),4):
         adb("shell", "input", "text", value[pos:pos+4])
     deadline = time.monotonic()+20
@@ -71,12 +77,12 @@ def message_for(email):
     raise AssertionError("Verification delivery missing")
 
 
-def api(path, body=None, token=None):
+def api(path, body=None, token=None, method=None):
     headers = {"Content-Type":"application/json"}
     if token:
         headers["Authorization"]="Bearer "+token
     request = urllib.request.Request("http://127.0.0.1:4311/v1/"+path,
-        data=json.dumps(body).encode() if body is not None else None,headers=headers)
+        data=json.dumps(body).encode() if body is not None else None,headers=headers,method=method)
     with urllib.request.urlopen(request, timeout=20) as response:
         return json.load(response)
 
@@ -137,7 +143,21 @@ def main():
     tap(control("Refresh library"))
     tap(control(renamed))
     control("Review this moment · 2.0 s")
-    print("Passed Android sign-in, picker upload, restart and a web-to-Android title and playback-note handoff.")
+    tap(control("Back to sessions"))
+    pending = "Unsent"+suffix
+    fill(pending)
+    registrations = api("devices",token=grant["token"])
+    handset = next(device for device in registrations if device["label"]=="Android")
+    api("devices/"+handset["id"],token=grant["token"],method="DELETE")
+    tap(control("Refresh library"))
+    control("Get sign-in code")
+    fill(email)
+    tap(control("Get sign-in code"))
+    control("Sign-in code")
+    fill(message_for(email)["code"])
+    tap(control("Open my sessions"))
+    control(pending,kind="android.widget.EditText")
+    print("Passed Android sign-in, picker upload, restart, web handoff and draft recovery after device revocation.")
 
 
 if __name__ == "__main__":

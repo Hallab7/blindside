@@ -41,6 +41,9 @@ class Notebook(private val app: Application) : AndroidViewModel(app) {
     var title by mutableStateOf("")
         private set
     var sessions by mutableStateOf(listOf<JSONObject>())
+    var spaces by mutableStateOf(listOf<JSONObject>())
+    var space by mutableStateOf<JSONObject?>(null)
+        private set
     var selected by mutableStateOf<JSONObject?>(null)
     var source by mutableStateOf<String?>(null)
     var message by mutableStateOf("")
@@ -73,7 +76,22 @@ class Notebook(private val app: Application) : AndroidViewModel(app) {
     suspend fun refresh() {
         email = JSONObject(api.request("me",token=token)).getString("email")
         sessions = JSONArray(api.request("sessions",token=token)).objects()
+        spaces = JSONArray(api.request("workspaces",token=token)).objects()
+        space = spaces.firstOrNull { it.getString("id") == journal().getString("workspace",owner) } ?: spaces.first()
         title = journal().getString("title","").orEmpty()
+    }
+    fun switchSpace(value: JSONObject) {
+        selected=null;source=null;space=value
+        journal().edit().putString("workspace",value.getString("id")).apply()
+    }
+    suspend fun createTeam(name: String) {
+        val prefs = journal()
+        val stored = prefs.getString("team-command",null)?.let {JSONObject(it)}
+        val command = if (stored?.getString("name") == name) stored else JSONObject().put("name",name).put("operationId",newId())
+        check(prefs.edit().putString("team-command",command.toString()).commit())
+        val team = JSONObject(api.request("workspaces","POST",token,jsonBody(command.toString())))
+        prefs.edit().remove("team-command").apply()
+        refresh();switchSpace(team)
     }
     suspend fun create() {
         val prefs = journal()
@@ -134,7 +152,7 @@ class Notebook(private val app: Application) : AndroidViewModel(app) {
         open(id)
     }
     private fun reset() {
-        vault.clear();grant=null;source=null;selected=null;sessions=emptyList();title="";email="";challenge=""
+        vault.clear();grant=null;source=null;selected=null;sessions=emptyList();spaces=emptyList();space=null;title="";email="";challenge=""
     }
     suspend fun signOut() { api.request("auth/signout","POST",token,jsonBody("{}"));reset() }
 }

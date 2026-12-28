@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { RequestProblem } from '../src/contracts.mjs';
 import { issueInvitation, claimInvitation } from './invitations.mjs';
+import { workspaces, createTeamWorkspace } from './workspaces.mjs';
 import { readJson } from './http.mjs';
 import { createSession } from './sessions.mjs';
 import { requestCode, confirmCode, currentDevice, devices, revokeDevice } from './identity.mjs';
@@ -91,6 +92,8 @@ export function applicationApi({ pool, config, deliver, origin }) {
         throw new RequestProblem('operation_conflict', 409);
       }
       if (path === '/v1/me' && method === 'GET') return send(200, actor);
+      if (path === '/v1/workspaces' && method === 'GET') return send(200, await workspaces(pool,owner));
+      if (path === '/v1/workspaces' && method === 'POST') return send(200, await createTeamWorkspace(pool,owner,await readJson(req)));
       if (path === '/v1/invitations' && method === 'POST')
         return send(200, await issueInvitation(pool, owner, await readJson(req)));
       const invitation = /^\/v1\/invitations\/([^/]+)\/claim$/.exec(path);

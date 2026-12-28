@@ -134,3 +134,15 @@ export interface SourceReceipt {
   id: string;
   byteCount: number;
 }
+
+export interface WorkspaceSummary {
+  id: string;
+  name: string;
+  kind: "personal" | "team";
+  role: "owner" | "manager" | "coach" | "player";
+}
+
+export interface CreateTeamWorkspace {
+  name: string;
+  operationId: string;
+}

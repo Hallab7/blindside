@@ -134,3 +134,15 @@ struct SourceReceipt: Codable, Equatable {
     let id: String
     let byteCount: Int64
 }
+
+struct WorkspaceSummary: Codable, Equatable {
+    let id: String
+    let name: String
+    let kind: String
+    let role: String
+}
+
+struct CreateTeamWorkspace: Codable, Equatable {
+    let name: String
+    let operationId: String
+}

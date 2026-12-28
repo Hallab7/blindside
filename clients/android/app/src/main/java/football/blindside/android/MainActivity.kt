@@ -54,6 +54,28 @@ private fun NotebookScreen(store: Notebook) {
             }
         } else if (record == null) {
             Text(store.email)
+            var switcher by remember { mutableStateOf(false) }
+            var creatingTeam by remember { mutableStateOf(false) }
+            var teamName by remember { mutableStateOf("") }
+            Box {
+                OutlinedButton(onClick={switcher=true}) {Text(store.space?.optString("name") ?: "Personal notebook")}
+                DropdownMenu(expanded=switcher,onDismissRequest={switcher=false}) {
+                    store.spaces.forEach { option ->
+                        DropdownMenuItem(text={Text(option.getString("name"))},onClick={store.switchSpace(option);switcher=false})
+                    }
+                    DropdownMenuItem(text={Text("New team workspace")},onClick={creatingTeam=true;switcher=false})
+                }
+            }
+            if (creatingTeam) {
+                OutlinedTextField(teamName,{teamName=it},label={Text("Team name")},singleLine=true)
+                Button(onClick={store.perform {store.createTeam(teamName);creatingTeam=false;teamName=""}},enabled=teamName.isNotBlank() && !store.busy) {Text("Create team")}
+                TextButton(onClick={creatingTeam=false}) {Text("Cancel")}
+            }
+            if (store.space?.optString("kind") == "team") {
+                Text(store.space?.getString("name").orEmpty(),style=MaterialTheme.typography.headlineMedium)
+                Text("Your role: " + store.space?.getString("role"))
+                Text("Team footage requires a separate recording grant.")
+            } else {
             Text("Your sessions",style=MaterialTheme.typography.headlineMedium)
             OutlinedTextField(store.title,store::setDraft,label={Text("Session title")},singleLine=true)
             Button(onClick={store.perform {store.create()}},enabled=!store.busy && store.title.isNotBlank()) {Text("Create session")}
@@ -61,6 +83,7 @@ private fun NotebookScreen(store: Notebook) {
                 OutlinedButton(onClick={store.perform {store.open(session.getString("id"))}},enabled=!store.busy) {
                     Text(session.getJSONObject("draft").getString("title"))
                 }
+            }
             }
             TextButton(onClick={store.perform {store.refresh()}},enabled=!store.busy) {Text("Refresh library")}
             TextButton(onClick={store.perform {store.signOut()}},enabled=!store.busy) {Text("Sign out")}

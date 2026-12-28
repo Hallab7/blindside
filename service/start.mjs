@@ -9,7 +9,8 @@ import { applicationApi } from './api.mjs';
 const config = environment();
 process.env.BLINDSIDE_PORT = String(config.port);
 const origin = process.env.BLINDSIDE_ORIGIN ?? 'http://127.0.0.1:' + config.port;
-const deliver = codeDelivery(config);
+const deliver = config.profile==='reviewer' && process.env.BLINDSIDE_TRIAL_ONLY==='1' ?
+  async()=>{throw new Error('Email sign-in is unavailable in the isolated trial.');} : codeDelivery(config);
 const pool = await openEnvironment(config);
 const {reconcileRemovals}=await import('./removal.mjs');
 await reconcileRemovals(pool,config.storage);

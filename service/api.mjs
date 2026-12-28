@@ -12,6 +12,7 @@ import {boxPart,boxWrite,transcribe,availablePartners} from './partners.mjs';
 import {checkpoint,rehearsalPack,syncReflection} from './continuity.mjs';
 import {timer,scheduleHome,saveSchedule,inboxAction} from './schedule.mjs';
 import {fileReport} from './support.mjs';
+import {beginTrial,activeTrial} from './reviewer.mjs';
 import {accountHistory,closeAccount,rememberWithdrawal} from './removal.mjs';
 import {exportLesson} from './lesson-export.mjs';
 import { availableReviews, publishTeamReview, reviewMovie, withdrawReview } from './team-reviews.mjs';
@@ -98,7 +99,17 @@ export function applicationApi({ pool, config, deliver, origin }) {
         return send(200,{received:true});
       }
       const actor = await currentDevice(pool, presentedToken(req, cookie));
+      if(path==='/v1/trial' && config.profile==='reviewer'){
+        if(method==='POST'){
+          const trial=await beginTrial(pool,config,actor?.accountId);res.setHeader('Set-Cookie',sessionCookie(trial.token,1800));return send(200,{lesson:trial.lesson});
+        }
+        if(method==='GET')return send(200,{available:!!(await pool.query('SELECT 1 FROM reviewer_exercise')).rowCount,lesson:actor?(await activeTrial(pool,actor.accountId))?.lesson:null});
+      }
       if (!actor) throw new RequestProblem('unauthenticated', 401);
+      if(config.profile==='reviewer'){
+        const trial=await activeTrial(pool,actor.accountId);
+        if(trial && path!=='/v1/me' && ![...['','/approach','/reveal','/opposite','/answer','/pass','/reflection','/checkpoint','/drawings'].map(p=>'/v1/lessons/'+trial.lesson+p)].includes(path))throw new RequestProblem('unavailable',404);
+      }
       const owner = actor.accountId;
       if (req.headers['x-expected-account'] && req.headers['x-expected-account'] !== owner) {
         throw new RequestProblem('operation_conflict', 409);

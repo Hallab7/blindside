@@ -9,7 +9,8 @@ const invalid=()=>{throw new RequestProblem('invalid_request',400);};
 const missing=()=>{throw new RequestProblem('unavailable',404);};
 const conflict=()=>{throw new RequestProblem('operation_conflict',409);};
 const string=(v,n)=>typeof v==='string' && !!v.trim() && v.length<=n;
-const visible=`(l.author_id=$1 OR EXISTS(SELECT 1 FROM available_team_reviews ar WHERE ar.id=l.team_review_id AND ar.account_id=$1))
+const visible=`(l.author_id=$1 OR EXISTS(SELECT 1 FROM reviewer_guests g WHERE g.account_id=$1 AND g.lesson_id=l.id AND g.expires_at>now())
+ OR EXISTS(SELECT 1 FROM available_team_reviews ar WHERE ar.id=l.team_review_id AND ar.account_id=$1))
  AND (l.team_review_id IS NULL OR EXISTS(SELECT 1 FROM team_reviews r WHERE r.id=l.team_review_id AND NOT r.withdrawn AND r.expires_at>now() AND r.movie IS NOT NULL))
  AND EXISTS(SELECT 1 FROM notebook_sources s WHERE s.id=l.source_id AND s.owner_id=l.author_id::text)
  AND (l.source_b IS NULL OR EXISTS(SELECT 1 FROM notebook_sources s WHERE s.id=l.source_b AND s.owner_id=l.author_id::text))`;

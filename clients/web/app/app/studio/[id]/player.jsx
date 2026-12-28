@@ -6,7 +6,7 @@ export default function Player({lesson,initial,checkpoint}) {
   const [message,setMessage]=useState(''),[busy,setBusy]=useState(false),[angle,setAngle]=useState('A');
   const [layers,setLayers]=useState(initial),[points,setPoints]=useState([]),[drawing,setDrawing]=useState(false);
   const [time,setTime]=useState(0),[drawingMs,setDrawingMs]=useState(0);
-  const video=useRef(null),receipt=useRef(null);
+  const video=useRef(null),receipt=useRef(null),switchPoint=useRef(null);
   const root='/v1/lessons/'+lesson.id;
   async function write(url,data,done){
     setBusy(true);setMessage('');
@@ -28,6 +28,7 @@ export default function Player({lesson,initial,checkpoint}) {
     <p>{lesson.attemptId?'Reveal':lesson.author?'Author rehearsal · approach':'Approach'} · version {lesson.version}</p>
     <div style={{position:'relative',lineHeight:0}}>
       <video key={phase} ref={video} controls playsInline style={{width:'100%',height:'auto'}} src={root+'/'+phase}
+        onLoadedMetadata={e=>{if(switchPoint.current!==null){e.currentTarget.currentTime=Math.min(e.currentTarget.duration,switchPoint.current);switchPoint.current=null;}}}
         onTimeUpdate={e=>setTime(Math.round(e.target.currentTime*1000))}/>
       {lesson.attemptId && <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" aria-label="Frame drawing layer"
         style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:drawing?'auto':'none',touchAction:'none'}}
@@ -35,7 +36,7 @@ export default function Player({lesson,initial,checkpoint}) {
         onPointerMove={e=>{if(drawing && e.buttons===1){const p=point(e);setPoints(v=>v.length<512?[...v,p]:v);}}}>
         {[...layers.filter(l=>l.angle===angle && Math.abs(l.timeMs-time)<50),{id:'draft',points}].map(l=>
           <polyline key={l.id} points={l.points.map(([x,y])=>[x*1000,y*1000].join(',')).join(' ')} fill="none" stroke="#f7c93e" strokeWidth="4" vectorEffect="non-scaling-stroke"/>)}</svg>}
-    </div>{lesson.paired && <button onClick={()=>{setAngle(angle==='A'?'B':'A');setPoints([]);setDrawing(false);}}>Switch angle</button>}
+    </div>{lesson.paired && <button onClick={()=>{switchPoint.current=video.current.currentTime;setAngle(angle==='A'?'B':'A');setPoints([]);setDrawing(false);}}>Switch angle</button>}
     {lesson.attemptId && <><button onClick={()=>{video.current.pause();setDrawingMs(Math.round(video.current.currentTime*1000));setDrawing(!drawing);setPoints([]);}}>{drawing?'Cancel drawing':'Draw on this frame'}</button>
       {drawing && <form onSubmit={e=>{e.preventDefault();write('drawings',{id:crypto.randomUUID(),angle,timeMs:drawingMs,points,note:new FormData(e.currentTarget).get('note')},
         saved=>{setLayers(saved);setPoints([]);setDrawing(false);});}}><label>Drawing description<input name="note" maxLength={300}/></label><button disabled={busy || points.length<2}>Save frame drawing</button></form>}

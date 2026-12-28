@@ -73,7 +73,7 @@ final class NotebookJourney: XCTestCase {
 
     private func pickTrainingFile(_ app: XCUIApplication, location: String) throws {
         let screenshotURL = FileManager.default.temporaryDirectory.appendingPathComponent("picker-screen.png")
-        var opened = Set<String>()
+        var lastFolderTap = Date.distantPast
         var attemptedImport = false
         var lastLabels: [String] = []
         let deadline = Date().addingTimeInterval(90)
@@ -88,15 +88,15 @@ final class NotebookJourney: XCTestCase {
                 return (candidate.string, observation.boundingBox)
             }
             lastLabels = words.map { $0.0 }.filter { !$0.contains("@") }
-            func tapVisible(_ prefix: String) -> Bool {
+            func tapVisible(_ prefix: String, inBody: Bool = false) -> Bool {
                 guard let match = words.first(where: {
-                    $0.0.lowercased().hasPrefix(prefix.lowercased())
+                    $0.0.lowercased().hasPrefix(prefix.lowercased()) && (!inBody || (0.12...0.81).contains($0.1.midY))
                 }) else { return false }
                 let box = match.1
                 app.coordinate(withNormalizedOffset: CGVector(dx: box.midX, dy: 1 - box.midY)).tap()
                 return true
             }
-            if tapVisible("Sunday training") {
+            if tapVisible("Drill", inBody: true) {
                 if app.buttons["Open"].waitForExistence(timeout: 2) { app.buttons["Open"].tap() }
                 return
             }
@@ -106,9 +106,13 @@ final class NotebookJourney: XCTestCase {
             if notebookIsVisible && !attemptedImport {
                 attemptedImport = true
                 _ = tapVisible("Import from Files")
-            } else if !notebookIsVisible {
-                for label in ["Imports", "Blindside", location, "Browse", "Show Sidebar"] where !opened.contains(label) {
-                    if tapVisible(label) { opened.insert(label); break }
+            } else if !notebookIsVisible && Date().timeIntervalSince(lastFolderTap) > 4 {
+                // A location can appear both in the toolbar and as a folder tile. Choose only
+                // a content tile so the test cannot navigate back out through the toolbar.
+                if tapVisible("Imports", inBody: true) ||
+                    tapVisible("Blindside", inBody: true) ||
+                    tapVisible(location, inBody: true) {
+                    lastFolderTap = Date()
                 }
             }
             RunLoop.current.run(until: Date().addingTimeInterval(1))

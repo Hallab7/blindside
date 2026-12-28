@@ -117,7 +117,7 @@ export function CreateForm({ owner }) {
       <label>
         Session title
         <input
-          value={title}
+          value={title} disabled={!operation}
           onChange={(e) => save(e.target.value, crypto.randomUUID(), null)}
           maxLength={160}
           required

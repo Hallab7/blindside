@@ -39,13 +39,14 @@ function Contribution({row,host}) {
     event.preventDefault();
     const fields=new FormData(event.currentTarget);
     await run(async()=>{
-      if (!file || file.size>32*1024*1024) throw new Error('Choose a video up to 32 MiB.');
+      const movie=fields.get('movie');
+      if (!(movie instanceof File) || !movie.size || movie.size>32*1024*1024) throw new Error('Choose a video up to 32 MiB.');
       await action({action:'consent',sessionId:row.sessionId,terms:{
         purpose:'private-training',audience:'session-host',adultConfirmed:fields.has('adult'),
         participants:fields.get('participants'),venue:fields.get('venue'),audio:fields.has('audio'),
         startMs:Math.round(Number(fields.get('start'))*1000),endMs:Math.round(Number(end)*1000),
         expiresAt:new Date(fields.get('expiry')+'T23:59:59').toISOString()}});
-      const response=await fetch(root+'/movie',{method:'PUT',body:file});
+      const response=await fetch(root+'/movie',{method:'PUT',body:movie});
       if (!response.ok) throw new Error('The clip could not be prepared. Check the range and retry.');
       setState((await response.json()).state);
       setFile(null);setPreview('');
@@ -62,8 +63,8 @@ function Contribution({row,host}) {
       <button disabled={busy}>Save corrected label</button></form></details>}
     {!host && ['claimed','ready'].includes(state) && <form className="stack" onSubmit={submit}>
       <p>Only the host can review the submitted range for private football training. Permission expires on the date you choose.</p>
-      <label>Your video<input type="file" accept="video/*" required onChange={e=>setFile(e.target.files[0])} /></label>
-      {preview && <video controls src={preview} onLoadedMetadata={e=>{if(Number.isFinite(e.target.duration))setEnd(String(Math.floor(e.target.duration*1000)/1000));}} />}
+      <label>Your video<input name="movie" type="file" accept="video/*" required onChange={e=>{setEnd('');setFile(e.target.files[0]);}} /></label>
+      {preview && <video controls src={preview} onLoadedMetadata={e=>{const seconds=e.target.duration;if(Number.isFinite(seconds))setEnd(current=>current || String(Math.floor(seconds*1000)/1000));}} />}
       <label>From (seconds)<input name="start" type="number" min="0" step=".001" defaultValue="0" required /></label>
       <label>To (seconds)<input type="number" min=".001" step=".001" value={end} onChange={e=>setEnd(e.target.value)} required /></label>
       <label>Participant permission reference<input name="participants" maxLength={200} required /></label>

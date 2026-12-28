@@ -3,17 +3,21 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
-import { chromium } from '@playwright/test';
+import { chromium,firefox,webkit } from '@playwright/test';
 import { environment } from '../../service/environment.mjs';
 
 const config = environment();
 if (config.profile !== 'verification')
   throw new Error('Run browser checks against the dedicated verification profile.');
 const origin = 'http://127.0.0.1:' + config.port;
-const browser = await chromium.launch();
+const engines={chromium,firefox,webkit};
+const engine=process.env.BLINDSIDE_BROWSER || 'chromium';
+if(!Object.hasOwn(engines,engine))throw new Error('Unknown browser engine.');
+const browser=await engines[engine].launch();
 const context = await browser.newContext({ baseURL: origin, viewport: { width: 1366, height: 900 } });
+context.setDefaultTimeout(20000);
 const page = await context.newPage();
-const output = resolve('.local/browser-evidence');
+const output = resolve('.local/browser-evidence',engine);
 await mkdir(output, { recursive: true });
 try {
   for(const path of ['how-it-works','coaches','download','privacy','terms','accessibility','support']){
@@ -34,7 +38,7 @@ try {
   await page.waitForURL('**/app');
   await page.getByLabel('Session title').fill('Sunday fixture');
   await page.reload();
-  assert.equal(await page.getByLabel('Session title').inputValue(), 'Sunday fixture');
+  await page.waitForFunction(()=>document.querySelector('input[placeholder="Sunday five-a-side"]')?.value==='Sunday fixture');
   await page.getByRole('button', { name: 'Create session' }).click();
   await page.waitForURL('**/app/sessions/*');
   const privateUrl = page.url();
@@ -60,6 +64,7 @@ try {
   await page.getByRole('button', {name:'Create invitation link'}).click();
   const link = await page.getByLabel('Private invitation link').inputValue();
   const guest = await browser.newContext({baseURL:origin});
+  guest.setDefaultTimeout(20000);
   const invited = await guest.newPage();
   await invited.goto(link);
   await invited.getByRole('button',{name:'Accept invitation'}).click();
@@ -78,7 +83,11 @@ try {
   await invited.getByLabel('To (seconds)').fill('3');
   await invited.getByLabel('I confirm adult participation').check();
   await invited.getByRole('button',{name:'Submit permitted range'}).click();
-  await invited.getByText('Contribution status · pending').waitFor();
+  await invited.getByText('Contribution status · pending').waitFor().catch(async error=>{
+    const failed=await invited.locator('[role="alert"]').allTextContents();
+    const invalid=await invited.locator('form input:invalid:visible').evaluateAll(items=>items.map(i=>i.name+':'+i.validationMessage));
+    throw new Error([error.message,...failed,...invalid].join('\n'));
+  });
   await page.reload();
   await page.getByRole('button',{name:'Accept angle'}).click();
   await page.getByText('Contribution status · accepted').waitFor();
@@ -155,7 +164,7 @@ try {
   await page.getByRole('button',{name:'Log field practice'}).click();
   await page.getByText('no opportunity · Did not receive in that position.').waitFor();
   console.log(
-    'Passed public entry, mobile layout, private playback, invitations, account switching and draft recovery.',
+    engine+' passed public reporting, private film, contribution withdrawal, decision and reveal, offline rehearsal, sync and field practice.',
   );
 } finally {
   await browser.close();

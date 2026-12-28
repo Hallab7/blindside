@@ -8,7 +8,7 @@ Blindside is designed for players who can borrow a teammate’s phone, film a tr
 
 **Project state · In development**
 
-The local notebook supports sign-in, device recovery, private sessions, short clip imports and timestamp notes. PostgreSQL persists the session history. The roadmap below describes the intended training experience. See [local development](docs/development.md) to run the web application, build the native clients and exercise the checks.
+The local PostgreSQL application supports scoped camera contributions, resumable match imports, alignment checks, versioned decisions, field practice and offline rehearsal. SwiftUI and Android Compose clients connect to the same service. See [local development](docs/development.md) for setup and [release readiness](docs/release-readiness.md) for verified behavior and open work.
 
 The [Milestone 1 verification record](docs/verification.md) identifies which journeys passed on the web, Android emulator and Apple simulators, and which hardware checks are still open.
 

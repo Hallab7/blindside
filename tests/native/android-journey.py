@@ -24,14 +24,24 @@ def adb(*args):
 
 
 def tree():
-    adb("shell", "uiautomator", "dump", "/sdcard/blindside-test-tree.xml")
-    return ET.fromstring(adb("shell", "cat", "/sdcard/blindside-test-tree.xml"))
+    for _ in range(4):
+        result = adb("shell", "uiautomator", "dump", "/sdcard/blindside-test-tree.xml")
+        if "dumped to:" in result:
+            return ET.fromstring(adb("shell", "cat", "/sdcard/blindside-test-tree.xml"))
+        time.sleep(.5)
+    raise AssertionError("The emulator did not produce a fresh accessibility tree")
 
 
 def control(label=None, kind=None, wait=40):
     end = time.monotonic() + wait
     while time.monotonic() < end:
         nodes = list(tree().iter("node"))
+        system_wait = next((node for node in nodes if node.get("resource-id") == "android:id/aerr_wait"), None)
+        if system_wait is not None:
+            if not any("System UI" in node.get("text", "") for node in nodes):
+                raise AssertionError("An application stopped responding during the Android journey")
+            tap(system_wait)
+            continue
         if any(item.get("resource-id") == "android:id/mediacontroller_progress" for item in nodes):
             adb("shell", "input", "keyevent", "KEYCODE_BACK")
             continue
@@ -53,17 +63,18 @@ def tap(item):
 
 def fill(value):
     tap(control(kind="android.widget.EditText"))
-    time.sleep(.7)
-    adb("shell","input","keycombination","KEYCODE_CTRL_LEFT","KEYCODE_A")
-    adb("shell","input","keyevent","KEYCODE_DEL")
-    for pos in range(0,len(value),4):
-        adb("shell", "input", "text", value[pos:pos+4])
-    deadline = time.monotonic()+20
-    while control(kind="android.widget.EditText").get("text") != value:
-        if time.monotonic() > deadline:
-            raise AssertionError("Android input did not reach its expected value")
-        time.sleep(.3)
-    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    for attempt in range(3):
+        time.sleep(.5)
+        adb("shell", "input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_A")
+        adb("shell", "input", "keyevent", "KEYCODE_DEL")
+        # Wait between key events so a busy software keyboard can reconcile each Compose update.
+        for character in value:
+            adb("shell", "input", "text", character)
+            time.sleep(.08 * (attempt + 1))
+        if control(kind="android.widget.EditText").get("text") == value:
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+            return
+    raise AssertionError("Android input did not reach its expected value")
 
 
 def message_for(email):
@@ -90,6 +101,17 @@ def api(path, body=None, token=None, method=None):
 def launch():
     adb("shell","am","start","-W","-n",PACKAGE+"/football.blindside.android.MainActivity")
 
+def check_workspace_switch(team, pending):
+    tap(control("Personal notebook"))
+    tap(control("New team workspace"))
+    fill(team)
+    tap(control("Create team"))
+    control("Your role: manager")
+    assert not any(node.get("text") == pending for node in tree().iter("node"))
+    tap(control(team))
+    tap(control("Personal notebook"))
+    control(pending,kind="android.widget.EditText")
+
 
 def main():
     suffix = uuid4().hex[:10]
@@ -115,13 +137,13 @@ def main():
     print("Android session created",flush=True)
     tap(control(kind="android.widget.CheckBox"))
     tap(control("Choose a video"))
-    try:
-        item = control(filename, wait=15)
-    except AssertionError:
-        tap(control("Show roots"))
-        tap(control("Downloads"))
-        item = control(filename)
-    tap(item)
+    tap(control("Show roots"))
+    tap(control("Downloads"))
+    tap(control("Search"))
+    control(kind="android.widget.AutoCompleteTextView")
+    adb("shell", "input", "text", suffix)
+    adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+    tap(control(filename))
     control("Recording 1")
     tap(control("Mark this moment"))
     control("Review this moment · 0.0 s")
@@ -148,7 +170,10 @@ def main():
     fill(pending)
     registrations = api("devices",token=grant["token"])
     handset = next(device for device in registrations if device["label"]=="Android")
-    api("devices/"+handset["id"],token=grant["token"],method="DELETE")
+    subprocess.check_call([
+        "node", "--env-file=.local/verification/service.env", "tests/native/expire-verification-device.mjs",
+        handset["id"], email,
+    ], cwd=ROOT)
     tap(control("Refresh library"))
     control("Get sign-in code")
     fill(email)
@@ -157,7 +182,8 @@ def main():
     fill(message_for(email)["code"])
     tap(control("Open my sessions"))
     control(pending,kind="android.widget.EditText")
-    print("Passed Android sign-in, picker upload, restart, web handoff and draft recovery after device revocation.")
+    check_workspace_switch("Squad"+suffix,pending)
+    print("Passed Android sign-in, picker upload, restart, web handoff, expired-session recovery and workspace switching.")
 
 
 if __name__ == "__main__":

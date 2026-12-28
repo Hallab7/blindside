@@ -54,3 +54,9 @@ For an Android development install connected over USB or the emulator, run `adb 
 ## Browser verification
 
 Initialize the separate verification profile and start `node --env-file=.local/verification/service.env service/start.mjs`. Install the browser with `npx playwright install chromium`. Run `node --env-file=.local/verification/service.env tests/browser/week-one.mjs` from a second terminal. The test exercises the production web build and writes desktop and mobile screenshots to `.local/browser-evidence/`.
+
+## Android and browser handoff
+
+Start the same verification service and an Android emulator with an English system UI. Set `ANDROID_HOME` to the SDK directory. Build the verification APK with `:app:assembleVerificationDebug` and install it with `adb -s emulator-5554 install -r clients/android/app/build/outputs/apk/verification/debug/app-verification-debug.apk`. Set `BLINDSIDE_EMULATOR` if the emulator has a different serial.
+
+Run `python tests/native/android-journey.py`. It starts with an empty verification app, imports the generated recording through Downloads, then reopens the same session in Chromium. The test expires its own synthetic Android device session in the local verification database and checks draft recovery and team switching.

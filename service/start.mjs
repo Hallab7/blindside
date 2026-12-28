@@ -13,11 +13,12 @@ const deliver = codeDelivery(config);
 const pool = await openEnvironment(config);
 const {expireUploads}=await import('./uploads.mjs');
 const {processNextReview,purgeRevokedReviews}=await import('./review-media.mjs');
+const {prepareNext}=await import('./preparation.mjs');
 let workerBusy=false;
 const worker=setInterval(async()=>{
   if(workerBusy) return;
   workerBusy=true;
-  try{await processNextReview(pool,config.storage);}
+  try{await Promise.all([processNextReview(pool,config.storage),prepareNext(pool)]);}
   catch {console.error('Media worker will retry.');}
   finally{workerBusy=false;}
 },3000);

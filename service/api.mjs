@@ -7,6 +7,8 @@ import { roster, offers, joinTeam, manageTeam } from './teams.mjs';
 import { cameraList, cameraAction, cameraUpload, cameraPreview } from './contributions.mjs';
 import { readBody, readJson } from './http.mjs';
 import {practiceHome,updatePractice,assignmentStatus,respondAssignment,feedback} from './practice.mjs';
+import {preparation,changePreparation} from './preparation.mjs';
+import {boxPart,boxWrite,transcribe,availablePartners} from './partners.mjs';
 import {exportLesson} from './lesson-export.mjs';
 import { availableReviews, publishTeamReview, reviewMovie, withdrawReview } from './team-reviews.mjs';
 import { createSession } from './sessions.mjs';
@@ -92,6 +94,13 @@ export function applicationApi({ pool, config, deliver, origin }) {
         throw new RequestProblem('operation_conflict', 409);
       }
       if (path === '/v1/me' && method === 'GET') return send(200, actor);
+      if(path==='/v1/partners' && method==='GET') return send(200,availablePartners(owner));
+      if(path==='/v1/partners/box/import' && method==='POST') return send(200,await boxPart(pool,config.storage,owner,await readJson(req)));
+      if(path==='/v1/partners/box/export' && method==='POST') return send(200,await boxWrite(pool,owner,await readJson(req)));
+      if(path==='/v1/partners/voice' && method==='POST') return send(200,await transcribe(pool,owner,{lessonId:req.headers['x-lesson'],
+        operationId:req.headers['x-operation'],language:req.headers['x-language'],consent:req.headers['x-consent'],type:req.headers['content-type']},await readBody(req,8*1024**2,'quota_exceeded')));
+      if(path==='/v1/preparation' && method==='GET') return send(200,await preparation(pool,owner));
+      if(path==='/v1/preparation' && method==='POST') return send(200,await changePreparation(pool,owner,await readJson(req)));
       if(path==='/v1/practice' && method==='GET')return send(200,await practiceHome(pool,owner));
       if(path==='/v1/practice' && method==='POST')return send(200,await updatePractice(pool,owner,await readJson(req)));
       const assignment=/^\/v1\/lessons\/([^/]+)\/assignment$/.exec(path);

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { privateRead } from '../../../../lib/private-api';
 import Editor from './editor';
+import PartnerActions from '../../partner-actions';
 import Author from './author';
 import Alignment from './alignment';
 import MatchControls from './match-controls';
@@ -22,6 +23,7 @@ export default async function SessionPage({ params }) {
       <h1>{session.draft.title}</h1>
       <p className="lede">{session.draft.schedule.localDate} · Private session</p>
       <Editor session={session} />
+      <PartnerActions access={await privateRead('partners')} session={id}/>
       <MatchControls sessionId={id} owner={actor.accountId} initial={timeline} />
       <Alignment session={session} periods={timeline.periods} history={maps} />
       <Author session={session} maps={maps} versions={versions.filter(v=>v.author)} reviews={reviews}/>

@@ -181,6 +181,16 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   assert.equal(first.status, 200);
   const attached = await first.json();
   await exerciseDecision({call,source:attached.id,phone,other});
+  const {prepareNext}=await import('../service/preparation.mjs');
+  const schedule={action:'schedule',enabled:true,runtime:'local',nextRun:new Date().toISOString()};
+  assert.equal((await call('preparation','POST',schedule,phone.token)).status,200);
+  assert.equal(await prepareNext(pool),true);
+  const plan=await (await call('preparation','GET',undefined,phone.token)).json();
+  assert.equal(plan.state,'ready');assert.equal(plan.decisions.length,1);
+  assert.equal((await (await call('preparation','GET',undefined,other.token)).json()).decisions.length,0);
+  await call('preparation','POST',{action:'dismiss',id:plan.decisions[0].id},phone.token);
+  assert.deepEqual((await (await call('preparation','GET',undefined,phone.token)).json()).decisions,[]);
+  assert.equal(await prepareNext(pool),false);
   await exerciseAudience({pool,call,host:phone,team:club.id,source:attached.id,terms});
   const prepared=await (await call('review-jobs','POST',{sourceId:attached.id},phone.token)).json();
   assert.equal(await processNextReview(pool,storage),true);

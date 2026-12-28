@@ -14,7 +14,7 @@ export default async function SessionsPage() {
       </div>
       <h1>Your sessions</h1>
       <nav className="row" aria-label="Notebook"><Link href="/app/teams">Teams and invitations</Link>
-        <Link href="/app/contributions">My camera contributions</Link><Link href="/app/studio">Decision studio</Link><Link href="/app/practice">Field practice</Link></nav>
+        <Link href="/app/contributions">My camera contributions</Link><Link href="/app/studio">Decision studio</Link><Link href="/app/practice">Field practice</Link><Link href="/app/preparation">Preparation</Link></nav>
       <div className="workspace-grid">
         <section className="stack">
           <h2>Session library</h2>

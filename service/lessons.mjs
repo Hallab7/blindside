@@ -14,6 +14,7 @@ const visible=`(l.author_id=$1 OR EXISTS(SELECT 1 FROM available_team_reviews ar
  AND EXISTS(SELECT 1 FROM notebook_sources s WHERE s.id=l.source_id AND s.owner_id=l.author_id::text)
  AND (l.source_b IS NULL OR EXISTS(SELECT 1 FROM notebook_sources s WHERE s.id=l.source_b AND s.owner_id=l.author_id::text))`;
 
+export {visible as lessonVisibility};
 export async function lessonsFor(pool,actor) {
   return (await pool.query(`SELECT l.id,l.family_id AS "familyId",l.version,l.question,
     (l.author_id=$1) AS author,a.id AS "attemptId" FROM lessons l

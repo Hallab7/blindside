@@ -80,6 +80,8 @@ struct NotebookView: View {
         VStack(alignment: .leading, spacing: 18) {
             Text(store.email).foregroundStyle(.secondary)
             NavigationLink("Decisions and field practice") { TrainingView(store:store) }
+            NavigationLink("Schedule and inbox") { TrainingSchedule(store:store) }
+            NavigationLink("Offline rehearsals") { OfflinePractice(store:store) }
             if width == .regular { Button("Open another notebook window") { openWindow(id:"notebook") } }
             Text("Your sessions").font(.title.bold())
             TextField("Session title",text:Binding(get:{store.pendingTitle},set:{store.updateTitle($0)})).textFieldStyle(.roundedBorder)

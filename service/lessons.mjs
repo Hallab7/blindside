@@ -10,7 +10,8 @@ const missing=()=>{throw new RequestProblem('unavailable',404);};
 const conflict=()=>{throw new RequestProblem('operation_conflict',409);};
 const string=(v,n)=>typeof v==='string' && !!v.trim() && v.length<=n;
 const visible=`(l.author_id=$1 OR EXISTS(SELECT 1 FROM reviewer_guests g WHERE g.account_id=$1 AND g.lesson_id=l.id AND g.expires_at>now())
- OR EXISTS(SELECT 1 FROM available_team_reviews ar WHERE ar.id=l.team_review_id AND ar.account_id=$1))
+ OR EXISTS(SELECT 1 FROM lesson_audience ar WHERE ar.lesson_id=l.id AND ar.account_id=$1))
+ AND (l.review_b IS NULL OR EXISTS(SELECT 1 FROM team_reviews r WHERE r.id=l.review_b AND NOT r.withdrawn AND r.expires_at>now() AND r.movie IS NOT NULL))
  AND (l.team_review_id IS NULL OR EXISTS(SELECT 1 FROM team_reviews r WHERE r.id=l.team_review_id AND NOT r.withdrawn AND r.expires_at>now() AND r.movie IS NOT NULL))
  AND EXISTS(SELECT 1 FROM notebook_sources s WHERE s.id=l.source_id AND s.owner_id=l.author_id::text)
  AND (l.source_b IS NULL OR EXISTS(SELECT 1 FROM notebook_sources s WHERE s.id=l.source_b AND s.owner_id=l.author_id::text))`;
@@ -39,7 +40,8 @@ export async function publishLesson(pool,storage,author,input) {
     ![input.startMs,input.cutMs,input.endMs].every(Number.isSafeInteger) ||
     input.startMs<0 || input.startMs>=input.cutMs || input.cutMs>=input.endMs || input.endMs-input.startMs>90000 ||
     (input.previousId && !validId(input.previousId)) || (input.teamReviewId && !validId(input.teamReviewId)) ||
-    (input.mapId && (!validId(input.mapId)||input.teamReviewId))) invalid();
+    (input.mapId && !validId(input.mapId)) || (input.mapId && input.teamReviewId && !validId(input.reviewB)) ||
+    (input.reviewB && (!input.teamReviewId || !input.mapId || input.reviewB===input.teamReviewId))) invalid();
   if(input.criterion && !input.options.includes(input.criterion)) invalid();
   async function replay(client) {
     const existing=await client.query('SELECT command=$3::jsonb AS same FROM lessons WHERE id=$1 AND author_id=$2',[input.id,author,input]);
@@ -47,12 +49,17 @@ export async function publishLesson(pool,storage,author,input) {
     return existing.rowCount>0;
   }
   if(await replay(pool)) return {id:input.id};
+  async function grant(client,id,source,read){
+    const row=(await client.query(`SELECT r.team_id,r.terms,${read?'r.movie':'r.id'} FROM team_reviews r
+      JOIN notebook_sources s ON s.id=r.source_id AND s.owner_id=r.owner_id::text WHERE r.id=$1 AND r.owner_id=$2
+      AND r.source_id=$3 AND NOT r.withdrawn AND r.movie IS NOT NULL AND r.expires_at>now() FOR SHARE OF r`,[id,author,source])).rows[0];
+    if(!row)missing();return row;
+  }
   async function material(client,read) {
     if(input.teamReviewId) {
-      const row=await client.query(`SELECT ${read?'movie':'id'} FROM team_reviews WHERE id=$1 AND owner_id=$2 AND source_id=$3
-        AND NOT withdrawn AND movie IS NOT NULL AND expires_at>now() FOR SHARE`,[input.teamReviewId,author,input.sourceId]);
-      if(!row.rowCount) missing();
-      return row.rows[0].movie;
+      const row=await grant(client,input.teamReviewId,input.sourceId,read);
+      if(input.endMs>row.terms.endMs-row.terms.startMs)invalid();
+      return row.movie;
     }
     const source=await client.query('SELECT id FROM notebook_sources WHERE id=$1 AND owner_id=$2',[input.sourceId,author]);
     if(!source.rowCount) missing();
@@ -69,17 +76,27 @@ export async function publishLesson(pool,storage,author,input) {
     if(!map?.result.verified) conflict();
     const {command,result}=map;
     const boundary=sourceAt(result.left,command.freezeUs)/1000;
-    if(Math.abs(input.cutMs-boundary)>1 || input.startMs<sourceAt(result.left,command.startUs)/1000 ||
-      input.endMs>sourceAt(result.left,command.endUs)/1000) conflict();
     second=map.source_b;
-    const clip=await privateClip(pool,storage,author,second);
-    const endPeriod=result.left.periodUs+(input.endMs*1000-result.left.sourceUs)*result.left.denominator/result.left.numerator;
-    angleB=await render(clip.bytes || clip.path,sourceAt(result.right,command.freezeUs)/1000,sourceAt(result.right,Math.round(endPeriod))/1000);
+    const grantA=input.teamReviewId?await grant(pool,input.teamReviewId,input.sourceId,false):null;
+    const grantB=input.reviewB?await grant(pool,input.reviewB,second,true):null;
+    if(grantA && (grantA.team_id!==grantB.team_id || !grantA.terms.phaseLimited || !grantB.terms.phaseLimited))conflict();
+    const offset=grantA?.terms.startMs??0;
+    if(Math.abs(offset+input.cutMs-boundary)>1 || offset+input.startMs<sourceAt(result.left,command.startUs)/1000 ||
+      offset+input.endMs>sourceAt(result.left,command.endUs)/1000)conflict();
+    const endPeriod=result.left.periodUs+((offset+input.endMs)*1000-result.left.sourceUs)*result.left.denominator/result.left.numerator;
+    const startB=sourceAt(result.right,command.freezeUs)/1000,endB=sourceAt(result.right,Math.round(endPeriod))/1000;
+    if(grantB){
+      if(startB<grantB.terms.startMs || endB>grantB.terms.endMs)conflict();
+      angleB=await render(grantB.movie,startB-grantB.terms.startMs,endB-grantB.terms.startMs);
+    }else{
+      const clip=await privateClip(pool,storage,author,second);angleB=await render(clip.bytes || clip.path,startB,endB);
+    }
   }
   return transaction(pool,async client=>{
     await client.query('SELECT id FROM accounts WHERE id=$1 FOR UPDATE',[author]);
     if(await replay(client))return {id:input.id};
     await material(client,false);
+    if(input.reviewB)await grant(client,input.reviewB,second,false);
     if(second && !(await client.query('SELECT 1 FROM notebook_sources WHERE id=$1 AND owner_id=$2',[second,author])).rowCount) missing();
     let family=input.id,version=1;
     if(input.previousId){
@@ -90,9 +107,9 @@ export async function publishLesson(pool,storage,author,input) {
       if(latest.rows[0].current!==old.rows[0].version) conflict();
       version=old.rows[0].version+1;
     }
-    await client.query(`INSERT INTO lessons VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+    await client.query(`INSERT INTO lessons VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
       [input.id,family,version,author,input.sourceId,input.teamReviewId || null,second,input.mapId || null,input,
-        input.question.trim(),JSON.stringify(input.options),input.outcome.trim(),approach,reveal,angleB]);
+        input.question.trim(),JSON.stringify(input.options),input.outcome.trim(),approach,reveal,angleB,input.reviewB||null]);
     return {id:input.id};
   });
 }
@@ -111,7 +128,7 @@ export async function answerLesson(pool,actor,id,input) {
     typeof input.reason!=='string'||input.reason.length>1600||!Number.isInteger(input.confidence)||input.confidence<0||input.confidence>5) invalid();
   const attempt=await pool.query(`INSERT INTO lesson_attempts(lesson_id,account_id,id,command,rehearsal)
     SELECT l.id,$1,$3,$4,(l.author_id=$1 OR EXISTS(SELECT 1 FROM team_reviews r JOIN team_review_recipients s ON s.review_id=r.id
-      WHERE r.source_id=l.source_id AND s.account_id=$1 AND NOT coalesce((r.terms->>'phaseLimited')::boolean,false)))
+      WHERE r.source_id IN (l.source_id,l.source_b) AND s.account_id=$1 AND NOT coalesce((r.terms->>'phaseLimited')::boolean,false)))
     FROM lessons l WHERE l.id=$2 AND ${visible}
     ON CONFLICT(lesson_id,account_id) DO UPDATE SET id=lesson_attempts.id WHERE lesson_attempts.id=excluded.id AND lesson_attempts.command=excluded.command
     RETURNING id,rehearsal`,[actor,id,input.id,input]);

@@ -31,7 +31,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - run: npm run build:web
-      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
       - name: Exercise a clean browser against the service
         run: |
           export BLINDSIDE_PRIVATE_ROOT="$RUNNER_TEMP/blindside-web"
@@ -39,4 +39,7 @@ jobs:
           service_pid=$!
           trap 'kill "$service_pid" || true' EXIT
           curl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:4311/ -o /dev/null
-          node tests/browser/week-one.mjs
+          for engine in chromium firefox webkit; do
+            BLINDSIDE_BROWSER="$engine" node tests/browser/week-one.mjs
+          done
+          node tests/browser/release-quality.mjs

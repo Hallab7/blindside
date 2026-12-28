@@ -49,7 +49,13 @@ try {
   await page.getByRole('button', { name: 'Add private clip' }).click();
   const recording = page.getByLabel('Private session recording');
   await recording.waitFor();
-  await page.waitForFunction(() => document.querySelector('video[aria-label="Private session recording"]')?.duration === 6);
+  await page.waitForFunction(() => Math.abs(document.querySelector('video[aria-label="Private session recording"]')?.duration-6)<0.05).catch(async error=>{
+    const media=await recording.evaluate(async v=>{
+      const result=await fetch(v.src);const b=await result.blob();
+      return {duration:v.duration,ready:v.readyState,network:v.networkState,mediaError:v.error?.message,transport:new URL(v.src).protocol,status:result.status,type:b.type,size:b.size};
+    });
+    throw new Error(error.message+' '+JSON.stringify(media));
+  });
   await recording.evaluate(video => { video.currentTime = 2; });
   await page.getByRole('button', { name: 'Mark this moment' }).click();
   await page.getByRole('button', { name: '2.00s · Review this moment' }).waitFor();

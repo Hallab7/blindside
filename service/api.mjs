@@ -57,6 +57,7 @@ async function serveClip(req, res, clip) {
     headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + clip.size;
   }
   res.writeHead(req.headers.range ? 206 : 200, { ...headers, 'Content-Length': end - start + 1 });
+  if(req.method==='HEAD'){res.end();return;}
   if (clip.bytes) res.end(clip.bytes.subarray(start,end+1));
   else await pipeline(createReadStream(clip.path, { start, end }), res);
 }
@@ -108,7 +109,8 @@ export function applicationApi({ pool, config, deliver, origin }) {
       if (!actor) throw new RequestProblem('unauthenticated', 401);
       if(config.profile==='reviewer'){
         const trial=await activeTrial(pool,actor.accountId);
-        if(trial && path!=='/v1/me' && ![...['','/approach','/reveal','/opposite','/answer','/pass','/reflection','/checkpoint','/drawings'].map(p=>'/v1/lessons/'+trial.lesson+p)].includes(path))throw new RequestProblem('unavailable',404);
+        const allowed=['','/approach','/reveal','/opposite','/approach.mp4','/reveal.mp4','/opposite.mp4','/answer','/pass','/reflection','/checkpoint','/drawings'];
+        if(trial && path!=='/v1/me' && !allowed.some(suffix=>path==='/v1/lessons/'+trial.lesson+suffix))throw new RequestProblem('unavailable',404);
       }
       const owner = actor.accountId;
       if (req.headers['x-expected-account'] && req.headers['x-expected-account'] !== owner) {
@@ -154,9 +156,10 @@ export function applicationApi({ pool, config, deliver, origin }) {
       }
       if(path==='/v1/lessons' && method==='GET') return send(200,await lessonsFor(pool,owner));
       if(path==='/v1/lessons' && method==='POST') return send(200,await publishLesson(pool,config.storage,owner,await readJson(req)));
-      const lesson=/^\/v1\/lessons\/([^/]+)(?:\/(approach|reveal|opposite|answer|reflection|drawings))?$/.exec(path);
+      const lesson=/^\/v1\/lessons\/([^/]+)(?:\/(approach|reveal|opposite|answer|reflection|drawings)(\.mp4)?)?$/.exec(path);
+      if(lesson?.[3] && !['approach','reveal','opposite'].includes(lesson[2]))throw new RequestProblem('unavailable',404);
       if(lesson && !lesson[2] && method==='GET') return send(200,await lessonDetail(pool,owner,lesson[1]));
-      if(lesson && ['approach','reveal','opposite'].includes(lesson[2]) && method==='GET') return await serveClip(req,res,await lessonMovie(pool,owner,lesson[1],lesson[2]));
+      if(lesson && ['approach','reveal','opposite'].includes(lesson[2]) && ['GET','HEAD'].includes(method)) return await serveClip(req,res,await lessonMovie(pool,owner,lesson[1],lesson[2]));
       if(lesson?.[2]==='answer' && method==='POST') return send(200,await answerLesson(pool,owner,lesson[1],await readJson(req)));
       if(lesson?.[2]==='reflection' && method==='POST') return send(200,await reflect(pool,owner,lesson[1],await readJson(req)));
       if(lesson?.[2]==='drawings' && ['GET','POST'].includes(method)) return send(200,await drawings(pool,owner,lesson[1],method==='POST'?await readJson(req):null));
@@ -255,9 +258,12 @@ export function applicationApi({ pool, config, deliver, origin }) {
           ),
         );
       }
-      const source = /^\/v1\/sources\/([^/]+)$/.exec(path);
-      if (source && method === 'GET')
-        return await serveClip(req, res, await privateClip(pool, config.storage, owner, source[1]));
+      const source = /^\/v1\/sources\/([^/]+)(?:\/recording\.(mp4|webm))?$/.exec(path);
+      if (source && ['GET','HEAD'].includes(method)){
+        const clip=await privateClip(pool,config.storage,owner,source[1]);
+        if(source[2] && clip.type!=='video/'+source[2])throw new RequestProblem('unavailable',404);
+        return await serveClip(req,res,clip);
+      }
       throw new RequestProblem('unavailable', 404);
     } catch (error) {
       if (res.headersSent || res.destroyed) return;

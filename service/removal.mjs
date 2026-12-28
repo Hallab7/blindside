@@ -31,7 +31,7 @@ async function eraseRows(db,marker){
     await db.query('DELETE FROM lessons WHERE source_id=$1 OR source_b=$1',[id]);
   }else if(category==='review'){
     await db.query('UPDATE team_reviews SET withdrawn=true,movie=NULL WHERE id=$1',[id]);
-    await db.query('DELETE FROM lessons WHERE team_review_id=$1',[id]);
+    await db.query('DELETE FROM lessons WHERE team_review_id=$1 OR review_b=$1',[id]);
   }else{
     await db.query('UPDATE team_workspaces SET owner_id=manager_id,operation_id=gen_random_uuid() WHERE owner_id=$1 AND manager_id<>$1',[id]);
     const email=(await db.query('SELECT email FROM accounts WHERE id=$1',[id])).rows[0]?.email;

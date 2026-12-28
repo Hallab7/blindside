@@ -75,7 +75,7 @@ export async function scheduleHome(pool,actor){
     ['N03','Unfinished match upload','/app',"SELECT session_id AS id FROM original_uploads WHERE owner_id=$1 AND source_id IS NULL AND updated_at<now()-interval '5 minutes'"],
     ['N04','Camera alignment needs review','/app',`SELECT DISTINCT ON(m.period_id,m.source_a,m.source_b) m.id,m.result FROM angle_maps m JOIN sessions s ON m.session_id=s.id WHERE s.owner_id=$1 ORDER BY m.period_id,m.source_a,m.source_b,m.revision DESC`],
     ['N05','Preparation is ready','/app/preparation',"SELECT last_run::text AS id FROM preparation_settings WHERE owner_id=$1 AND enabled AND state='ready'"],
-    ['N07','Coach discussion updated','/app/studio',`SELECT m.id FROM coach_messages m JOIN lessons l ON l.id=m.lesson_id JOIN available_team_reviews r ON r.id=l.team_review_id AND r.account_id=m.player_id
+    ['N07','Coach discussion updated','/app/studio',`SELECT m.id FROM coach_messages m JOIN lessons l ON l.id=m.lesson_id JOIN lesson_audience r ON r.lesson_id=l.id AND r.account_id=m.player_id
       JOIN lesson_responses a ON a.lesson_id=m.lesson_id AND a.account_id=m.player_id WHERE m.player_id=$1 AND m.author_id<>$1 AND a.share AND NOT a.muted AND NOT m.resolved`],
     ['N08','Field practice is due','/app/practice',"SELECT id FROM practice_cues WHERE player_id=$1 AND NOT retired AND due_at BETWEEN now()-interval '1 day' AND now()"],
     ['N12','Partner delivery updated','/app/preparation',"SELECT id FROM partner_jobs WHERE owner_id=$1 AND provider='box'"],

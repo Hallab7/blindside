@@ -1,5 +1,6 @@
 'use client';
 import {useRef,useState} from 'react';
+import PrivateFilm from '../../private-film';
 
 export default function Player({lesson,initial,checkpoint}) {
   const [resume,setResume]=useState(checkpoint);
@@ -27,7 +28,7 @@ export default function Player({lesson,initial,checkpoint}) {
   return <div className="workspace-grid"><section className="stack">
     <p>{lesson.attemptId?'Reveal':lesson.author?'Author rehearsal · approach':'Approach'} · version {lesson.version}</p>
     <div style={{position:'relative',lineHeight:0}}>
-      <video key={phase} ref={video} controls playsInline style={{width:'100%',height:'auto'}} src={root+'/'+phase}
+      <PrivateFilm key={phase} ref={video} controls playsInline style={{width:'100%',height:'auto'}} src={root+'/'+phase+'.mp4'}
         onLoadedMetadata={e=>{if(switchPoint.current!==null){e.currentTarget.currentTime=Math.min(e.currentTarget.duration,switchPoint.current);switchPoint.current=null;}}}
         onTimeUpdate={e=>setTime(Math.round(e.target.currentTime*1000))}/>
       {lesson.attemptId && <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" role="img" aria-label="Frame drawing layer"

@@ -13,6 +13,165 @@
     }
   ],
   "paths": {
+    "/v1/support": {
+      "$ref": "./training-api.json#/~1v1~1support"
+    },
+    "/v1/invitations/{id}/decline": {
+      "$ref": "./training-api.json#/~1v1~1invitations~1{id}~1decline"
+    },
+    "/v1/invitations/{id}/cancel": {
+      "$ref": "./training-api.json#/~1v1~1invitations~1{id}~1cancel"
+    },
+    "/v1/team-offers": {
+      "$ref": "./training-api.json#/~1v1~1team-offers"
+    },
+    "/v1/team-offers/{id}/accept": {
+      "$ref": "./training-api.json#/~1v1~1team-offers~1{id}~1accept"
+    },
+    "/v1/workspaces/{id}/roster": {
+      "$ref": "./training-api.json#/~1v1~1workspaces~1{id}~1roster"
+    },
+    "/v1/contributions": {
+      "$ref": "./training-api.json#/~1v1~1contributions"
+    },
+    "/v1/sessions/{id}/contributions": {
+      "$ref": "./training-api.json#/~1v1~1sessions~1{id}~1contributions"
+    },
+    "/v1/contributions/{id}": {
+      "$ref": "./training-api.json#/~1v1~1contributions~1{id}"
+    },
+    "/v1/contributions/{id}/movie": {
+      "$ref": "./training-api.json#/~1v1~1contributions~1{id}~1movie"
+    },
+    "/v1/sessions/{id}/team-reviews": {
+      "$ref": "./training-api.json#/~1v1~1sessions~1{id}~1team-reviews"
+    },
+    "/v1/team-reviews": {
+      "$ref": "./training-api.json#/~1v1~1team-reviews"
+    },
+    "/v1/team-reviews/{id}": {
+      "$ref": "./training-api.json#/~1v1~1team-reviews~1{id}"
+    },
+    "/v1/team-reviews/{id}/movie": {
+      "$ref": "./training-api.json#/~1v1~1team-reviews~1{id}~1movie"
+    },
+    "/v1/uploads": {
+      "$ref": "./training-api.json#/~1v1~1uploads"
+    },
+    "/v1/uploads/{id}": {
+      "$ref": "./training-api.json#/~1v1~1uploads~1{id}"
+    },
+    "/v1/uploads/{id}/parts/{ordinal}": {
+      "$ref": "./training-api.json#/~1v1~1uploads~1{id}~1parts~1{ordinal}"
+    },
+    "/v1/uploads/{id}/complete": {
+      "$ref": "./training-api.json#/~1v1~1uploads~1{id}~1complete"
+    },
+    "/v1/sessions/{id}/timeline": {
+      "$ref": "./training-api.json#/~1v1~1sessions~1{id}~1timeline"
+    },
+    "/v1/review-jobs": {
+      "$ref": "./training-api.json#/~1v1~1review-jobs"
+    },
+    "/v1/review-jobs/{id}": {
+      "$ref": "./training-api.json#/~1v1~1review-jobs~1{id}"
+    },
+    "/v1/sessions/{id}/alignments": {
+      "$ref": "./training-api.json#/~1v1~1sessions~1{id}~1alignments"
+    },
+    "/v1/sessions/{id}/audio-proposal": {
+      "$ref": "./training-api.json#/~1v1~1sessions~1{id}~1audio-proposal"
+    },
+    "/v1/lessons": {
+      "$ref": "./training-api.json#/~1v1~1lessons"
+    },
+    "/v1/lessons/{id}": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}"
+    },
+    "/v1/lessons/{id}/approach": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1approach"
+    },
+    "/v1/lessons/{id}/reveal": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1reveal"
+    },
+    "/v1/lessons/{id}/opposite": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1opposite"
+    },
+    "/v1/lessons/{id}/answer": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1answer"
+    },
+    "/v1/lessons/{id}/pass": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1pass"
+    },
+    "/v1/lessons/{id}/reflection": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1reflection"
+    },
+    "/v1/lessons/{id}/drawings": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1drawings"
+    },
+    "/v1/lessons/{id}/export": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1export"
+    },
+    "/v1/lessons/{id}/assignment": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1assignment"
+    },
+    "/v1/lessons/{id}/feedback/{player}": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1feedback~1{player}"
+    },
+    "/v1/practice": {
+      "$ref": "./training-api.json#/~1v1~1practice"
+    },
+    "/v1/preparation": {
+      "$ref": "./training-api.json#/~1v1~1preparation"
+    },
+    "/v1/partners": {
+      "$ref": "./training-api.json#/~1v1~1partners"
+    },
+    "/v1/partners/box/import": {
+      "$ref": "./training-api.json#/~1v1~1partners~1box~1import"
+    },
+    "/v1/partners/box/export": {
+      "$ref": "./training-api.json#/~1v1~1partners~1box~1export"
+    },
+    "/v1/partners/voice": {
+      "$ref": "./training-api.json#/~1v1~1partners~1voice"
+    },
+    "/v1/lessons/{id}/pack": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1pack"
+    },
+    "/v1/lessons/{id}/sync-reflection": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1sync-reflection"
+    },
+    "/v1/lessons/{id}/checkpoint": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1checkpoint"
+    },
+    "/v1/schedule": {
+      "$ref": "./training-api.json#/~1v1~1schedule"
+    },
+    "/v1/inbox": {
+      "$ref": "./training-api.json#/~1v1~1inbox"
+    },
+    "/v1/timer": {
+      "$ref": "./training-api.json#/~1v1~1timer"
+    },
+    "/v1/account/history": {
+      "$ref": "./training-api.json#/~1v1~1account~1history"
+    },
+    "/v1/account/close": {
+      "$ref": "./training-api.json#/~1v1~1account~1close"
+    },
+    "/v1/trial": {
+      "$ref": "./training-api.json#/~1v1~1trial"
+    },
+    "/v1/review-jobs/{id}/360.mp4": {
+      "$ref": "./training-api.json#/~1v1~1review-jobs~1{id}~1360.mp4"
+    },
+    "/v1/review-jobs/{id}/720.mp4": {
+      "$ref": "./training-api.json#/~1v1~1review-jobs~1{id}~1720.mp4"
+    },
+    "/v1/review-jobs/{id}/frames.txt": {
+      "$ref": "./training-api.json#/~1v1~1review-jobs~1{id}~1frames.txt"
+    },
     "/v1/sessions": {
       "post": {
         "operationId": "createSession",

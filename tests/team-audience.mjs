@@ -40,6 +40,25 @@ export async function exerciseAudience({pool,call,host,team,source,terms}) {
   assert.equal((await assignmentStatus(pool,host.accountId,lessonId)).find(row=>row.id===player).response,null);
   await assert.rejects(feedback(pool,host.accountId,lessonId,player),{status:404});
   assert.equal((await practiceHome(pool,player)).counts.scored,0); // Full review already played as rehearsal.
+  const inputs=(await pool.query(`SELECT a.session_id,b.id AS second,m.data FROM session_sources a JOIN session_sources b
+    ON b.session_id=a.session_id AND b.id<>a.id AND b.digest=a.digest JOIN original_metadata m ON m.source_id=b.id WHERE a.id=$1 LIMIT 1`,[source])).rows[0];
+  // The two test originals are byte-identical. This exercises recipient intersection, independently of field alignment quality.
+  await pool.query('INSERT INTO original_metadata(source_id,data) VALUES($1,$2) ON CONFLICT DO NOTHING',[source,inputs.data]);
+  const period=randomUUID(),mapId=randomUUID(),track=id=>({id,anchors:[{periodUs:0,sourceUs:0},{periodUs:5000000,sourceUs:5000000}],gaps:[],durationUs:6000000});
+  await call('sessions/'+inputs.session_id+'/timeline','POST',{action:'period',id:period,name:'Paired exercise',direction:'right'},host.token);
+  const map=await (await call('sessions/'+inputs.session_id+'/alignments','POST',{id:mapId,periodId:period,a:track(source),b:track(inputs.second),startUs:1000000,freezeUs:1800000,endUs:3000000,
+    check:{periodUs:2000000,aUs:2000000,bUs:2000000,clear:true}},host.token)).json();assert.equal(map.verified,true);
+  async function scopedClip(sourceId,recipients){return (await (await call('team-reviews','POST',{...command,operationId:randomUUID(),sourceId,recipients,phaseLimited:true},host.token)).json()).id;}
+  const primary=await scopedClip(source,members.slice(0,3)),secondary=await scopedClip(inputs.second,members.slice(1,4)),pairedId=randomUUID();
+  assert.equal((await call('lessons','POST',{...publish,id:pairedId,mapId,teamReviewId:primary,reviewB:secondary},host.token)).status,200);
+  const {lessonDetail,lessonMovie}=await import('../service/lessons.mjs');
+  for(const inOnlyOneGrant of [members[0],members[3]])await assert.rejects(lessonDetail(pool,inOnlyOneGrant,pairedId),{status:404});
+  await assert.rejects(lessonMovie(pool,player,pairedId,'opposite'),{status:404});
+  await answerLesson(pool,player,pairedId,{id:randomUUID(),choice:'Right',confidence:2,reason:'Available space'});
+  assert.ok((await lessonMovie(pool,player,pairedId,'opposite')).bytes.length>0);
+  assert.equal((await call('team-reviews/'+secondary,'DELETE',undefined,host.token)).status,200);
+  await assert.rejects(lessonDetail(pool,player,pairedId),{status:404});
+  assert.equal((await lessonDetail(pool,player,lessonId)).question,publish.question);
   await join(members[6]);
   assert.equal((await availableReviews(pool,members[6])).length,0);
   await assert.rejects(reviewMovie(pool,members[6],review.id),{status:404});

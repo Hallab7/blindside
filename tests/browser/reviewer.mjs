@@ -14,7 +14,7 @@ try{
   await page.getByRole('button',{name:'Commit first response'}).click();
   await page.getByText('The receiver returned the ball diagonally to the supporting player.').waitFor();
   await page.getByRole('button',{name:'Switch angle'}).click();
-  await page.waitForFunction(()=>document.querySelector('video')?.currentSrc.endsWith('/opposite') && document.querySelector('video').duration>3);
+  await page.waitForFunction(()=>document.querySelector('video')?.currentSrc.endsWith('/opposite.mp4') && document.querySelector('video').duration>3);
   const near=await (await page.request.get(root+'/reveal')).body(),far=await (await page.request.get(root+'/opposite')).body();
   assert.ok(!near.equals(far));
   const first=await (await page.request.get('/v1/me')).json();

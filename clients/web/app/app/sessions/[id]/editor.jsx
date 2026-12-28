@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import Invite from './invite';
+import PrivateFilm from '../../private-film';
 import ReviewQuality from './review-quality';
 
 export default function Editor({ session }) {
@@ -87,7 +88,7 @@ export default function Editor({ session }) {
         {source && <ReviewQuality key={source} source={source} onFrames={setFrames} />}
         {source ? (
           <>
-            <video
+            <PrivateFilm
               ref={video} tabIndex={0} onKeyDown={transport} aria-describedby="transport-help"
               key={source}
               className="session-film"
@@ -95,7 +96,7 @@ export default function Editor({ session }) {
               playsInline
               preload="metadata"
               aria-label="Private session recording"
-              src={'/v1/sources/' + source}
+              src={'/v1/sources/'+source+'/recording.'+(session.sources.find(s=>s.id===source)?.contentType==='video/webm'?'webm':'mp4')}
               onLoadedMetadata={() => {
                 const last = notes.filter((note) => note.sourceId === source).at(-1);
                 if (last) video.current.currentTime = last.playbackUs / 1000000;

@@ -1,0 +1,2162 @@
+{
+  "/v1/support": {
+    "post": {
+      "operationId": "fileSupportCase",
+      "summary": "File a nonmember report and receive a case receipt",
+      "responses": {
+        "201": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "kind",
+                "reference",
+                "description",
+                "email"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "reference": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "security": []
+    }
+  },
+  "/v1/invitations/{id}/decline": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "post": {
+      "operationId": "declineInvitation",
+      "summary": "Decline the private invitation without joining",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "security": []
+    }
+  },
+  "/v1/invitations/{id}/cancel": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "post": {
+      "operationId": "cancelInvitation",
+      "summary": "Cancel an unclaimed invitation owned by this account",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/team-offers": {
+    "get": {
+      "operationId": "listTeamOffers",
+      "summary": "List invitations for the signed-in address",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/team-offers/{id}/accept": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "post": {
+      "operationId": "acceptTeamOffer",
+      "summary": "Accept an eligible roster invitation",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/workspaces/{id}/roster": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "getRoster",
+      "summary": "Read the permitted team roster",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "post": {
+      "operationId": "changeRoster",
+      "summary": "Invite, remove, transfer management or leave the team",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "action"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/contributions": {
+    "get": {
+      "operationId": "getContributions",
+      "summary": "List the current contributor’s camera claims",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/sessions/{id}/contributions": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "getSessionContributions",
+      "summary": "List incoming camera claims for the host",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/contributions/{id}": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "post": {
+      "operationId": "changeContribution",
+      "summary": "Consent, accept, relabel, shorten, dispute, decline or withdraw",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "action"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/contributions/{id}/movie": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "playContribution",
+      "summary": "Play the permitted trimmed camera recording",
+      "responses": {
+        "200": {
+          "description": "Permitted asset",
+          "content": {
+            "video/mp4": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "put": {
+      "operationId": "submitCameraMovie",
+      "summary": "Trim a short source according to the accepted terms",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "video/mp4": {
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/sessions/{id}/team-reviews": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "getAuthoredReviews",
+      "summary": "List eligible sharing grants for a session",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/team-reviews": {
+    "get": {
+      "operationId": "availableTeamReviews",
+      "summary": "List permitted team review ranges",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "post": {
+      "operationId": "publishTeamReview",
+      "summary": "Publish a bounded range to named roster members",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "operationId",
+                "teamId",
+                "sourceId",
+                "title",
+                "recipients",
+                "terms"
+              ],
+              "properties": {
+                "operationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "teamId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "recipients": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "terms": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/team-reviews/{id}": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "delete": {
+      "operationId": "withdrawTeamReview",
+      "summary": "Remove the review grant and dependent decisions",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/team-reviews/{id}/movie": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "playTeamReview",
+      "summary": "Play a named range when raw review is permitted",
+      "responses": {
+        "200": {
+          "description": "Permitted asset",
+          "content": {
+            "video/mp4": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/uploads": {
+    "post": {
+      "operationId": "reserveUpload",
+      "summary": "Reserve a private recording transfer of up to 20 GiB",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "operationId",
+                "sessionId",
+                "name",
+                "bytes",
+                "privateReview"
+              ],
+              "properties": {
+                "operationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "sessionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "bytes": {
+                  "type": "integer"
+                },
+                "privateReview": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/uploads/{id}": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "getTransfer",
+      "summary": "Read verified part ordinals and digests",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/uploads/{id}/parts/{ordinal}": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      {
+        "name": "ordinal",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer"
+        }
+      }
+    ],
+    "put": {
+      "operationId": "writePart",
+      "summary": "Upload one numbered part with its SHA-256 digest",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/octet-stream": {
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "X-Part-Sha256",
+          "in": "header",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    }
+  },
+  "/v1/uploads/{id}/complete": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "post": {
+      "operationId": "finishTransfer",
+      "summary": "Inspect the media and commit the original once",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/sessions/{id}/timeline": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "readTimeline",
+      "summary": "Read periods, direction, sideline marks and original metadata",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "post": {
+      "operationId": "changeTimeline",
+      "summary": "Create a period or mark, correct timing or undo a mark",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "action"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "action": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/review-jobs": {
+    "post": {
+      "operationId": "prepareReview",
+      "summary": "Queue low-resolution review movies and a frame index",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "sourceId"
+              ],
+              "properties": {
+                "sourceId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/review-jobs/{id}": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "getReviewJob",
+      "summary": "Read job status and frame clock",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/sessions/{id}/alignments": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "getAlignmentHistory",
+      "summary": "Read period-specific camera mapping revisions",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "post": {
+      "operationId": "saveAlignmentRevision",
+      "summary": "Fit clocks and validate an independent event",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "periodId",
+                "a",
+                "b",
+                "startUs",
+                "freezeUs",
+                "endUs",
+                "check"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "periodId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "a": {
+                  "type": "object"
+                },
+                "b": {
+                  "type": "object"
+                },
+                "startUs": {
+                  "type": "integer"
+                },
+                "freezeUs": {
+                  "type": "integer"
+                },
+                "endUs": {
+                  "type": "integer"
+                },
+                "check": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/sessions/{id}/audio-proposal": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "post": {
+      "operationId": "proposeAudioOffset",
+      "summary": "Request an audio-assisted starting offset for visual review",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/lessons": {
+    "get": {
+      "operationId": "listLessons",
+      "summary": "List permitted versions and exposure status",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "post": {
+      "operationId": "publishDecision",
+      "summary": "Publish an immutable decision with physically separate phase media",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "sourceId",
+                "question",
+                "options",
+                "outcome",
+                "startMs",
+                "cutMs",
+                "endMs",
+                "reviewedPrompt"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "sourceId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "question": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "outcome": {
+                  "type": "string"
+                },
+                "startMs": {
+                  "type": "integer"
+                },
+                "cutMs": {
+                  "type": "integer"
+                },
+                "endMs": {
+                  "type": "integer"
+                },
+                "reviewedPrompt": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "readDecision",
+      "summary": "Read only the current authorized phase",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/approach": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "playApproach",
+      "summary": "Stream the permitted approach clip",
+      "responses": {
+        "200": {
+          "description": "Permitted asset",
+          "content": {
+            "video/mp4": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/reveal": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "playReveal",
+      "summary": "Stream the permitted reveal clip",
+      "responses": {
+        "200": {
+          "description": "Permitted asset",
+          "content": {
+            "video/mp4": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/opposite": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "playOpposite",
+      "summary": "Stream the permitted opposite clip",
+      "responses": {
+        "200": {
+          "description": "Permitted asset",
+          "content": {
+            "video/mp4": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/answer": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "post": {
+      "operationId": "commitFirstResponse",
+      "summary": "Commit the first response or repeat its receipt",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "choice",
+                "reason",
+                "confidence"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "choice": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/pass": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "post": {
+      "operationId": "showSkippedOutcome",
+      "summary": "Explicitly reveal a skipped decision as rehearsal",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/reflection": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "post": {
+      "operationId": "saveReflection",
+      "summary": "Save a private reflection",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/drawings": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "post": {
+      "operationId": "saveDrawing",
+      "summary": "Write normalized points against a permitted camera frame",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "angle",
+                "timeMs",
+                "points",
+                "note"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "angle": {
+                  "type": "string"
+                },
+                "timeMs": {
+                  "type": "integer"
+                },
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  }
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "get": {
+      "operationId": "listDrawings",
+      "summary": "Read personal frame drawings",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/export": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "exportDecision",
+      "summary": "Download an authorized owner lesson package",
+      "responses": {
+        "200": {
+          "description": "Permitted asset",
+          "content": {
+            "application/zip": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/assignment": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "assignmentStatus",
+      "summary": "Read the permitted assignment status and shared responses",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "post": {
+      "operationId": "respondToAssignment",
+      "summary": "Accept or decline and set response sharing",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "status",
+                "share"
+              ],
+              "properties": {
+                "status": {
+                  "type": "string"
+                },
+                "share": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/feedback/{player}": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      {
+        "name": "player",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "getThread",
+      "summary": "Read consented post-reveal coaching feedback",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "post": {
+      "operationId": "changeThread",
+      "summary": "Reply, resolve or mute a private thread",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "action"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/practice": {
+    "get": {
+      "operationId": "fieldNotebook",
+      "summary": "Read cues, exercises, field logs and scored denominators",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "post": {
+      "operationId": "changeFieldPractice",
+      "summary": "Create, update or retire a cue, or log a field outcome",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "action"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "action": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/preparation": {
+    "get": {
+      "operationId": "getPreparation",
+      "summary": "Read the preparation schedule, source-backed cues and next set",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "post": {
+      "operationId": "updatePreparation",
+      "summary": "Schedule, dismiss, remember or forget",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "action"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/partners": {
+    "get": {
+      "operationId": "availableConnections",
+      "summary": "Read owner-specific connector availability",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/partners/box/import": {
+    "post": {
+      "operationId": "importBoxPart",
+      "summary": "Import one bounded range of an approved Box file version",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "operationId",
+                "consent",
+                "fileId",
+                "sessionId"
+              ],
+              "properties": {
+                "operationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "consent": {
+                  "type": "boolean"
+                },
+                "fileId": {
+                  "type": "string"
+                },
+                "sessionId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/partners/box/export": {
+    "post": {
+      "operationId": "exportToBox",
+      "summary": "Send an eligible package to the bound Box destination",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "operationId",
+                "consent",
+                "lessonId"
+              ],
+              "properties": {
+                "operationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "consent": {
+                  "type": "boolean"
+                },
+                "lessonId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/partners/voice": {
+    "post": {
+      "operationId": "transcribeSelectedNote",
+      "summary": "Transcribe a permitted private audio note up to 90 seconds",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "audio/webm": {
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "X-Lesson",
+          "in": "header",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "X-Operation",
+          "in": "header",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "X-Language",
+          "in": "header",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "X-Consent",
+          "in": "header",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    }
+  },
+  "/v1/lessons/{id}/pack": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "getRehearsalPack",
+      "summary": "Download an eligible personal rehearsal with expiry",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/sync-reflection": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "post": {
+      "operationId": "mergeReflection",
+      "summary": "Reconcile an offline reflection against the original text",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "operationId",
+                "original",
+                "edited"
+              ],
+              "properties": {
+                "operationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "original": {
+                  "type": "string"
+                },
+                "edited": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/checkpoint": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "readCheckpoint",
+      "summary": "Read an accepted phase and playhead",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "post": {
+      "operationId": "saveCheckpoint",
+      "summary": "Persist a playhead at an expected revision",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "operationId",
+                "positionMs",
+                "phase",
+                "revision"
+              ],
+              "properties": {
+                "operationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "positionMs": {
+                  "type": "integer"
+                },
+                "phase": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/schedule": {
+    "get": {
+      "operationId": "readSchedule",
+      "summary": "List current venue occurrences, inbox and timer",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "post": {
+      "operationId": "scheduleOccurrences",
+      "summary": "Save or cancel one occurrence or a future series",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "series",
+                "action",
+                "from",
+                "revision"
+              ],
+              "properties": {
+                "series": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "from": {
+                  "type": "integer"
+                },
+                "revision": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/inbox": {
+    "post": {
+      "operationId": "actOnInboxEvent",
+      "summary": "Acknowledge or snooze a current event",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "key",
+                "action"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/timer": {
+    "get": {
+      "operationId": "readInterval",
+      "summary": "Read the current timer and server time",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    },
+    "post": {
+      "operationId": "changeInterval",
+      "summary": "Start, take over, pause, resume, extend or finish an interval",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "id",
+                "action",
+                "revision"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/account/history": {
+    "get": {
+      "operationId": "exportMyHistory",
+      "summary": "Download personal session and practice history",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/account/close": {
+    "post": {
+      "operationId": "closeMyAccount",
+      "summary": "Close a recently verified account and reconcile its media",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "confirm",
+                "email"
+              ],
+              "properties": {
+                "confirm": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/v1/trial": {
+    "get": {
+      "operationId": "getReviewerTrial",
+      "summary": "Read isolated reviewer exercise availability",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "security": []
+    },
+    "post": {
+      "operationId": "startReviewerTrial",
+      "summary": "Start or reset a temporary reviewer identity",
+      "responses": {
+        "200": {
+          "description": "Accepted"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      },
+      "security": []
+    }
+  },
+  "/v1/review-jobs/{id}/360.mp4": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "getSmallReview",
+      "summary": "Read a prepared 360.mp4 asset",
+      "responses": {
+        "200": {
+          "description": "Permitted asset",
+          "content": {
+            "video/mp4": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/review-jobs/{id}/720.mp4": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "getLargeReview",
+      "summary": "Read a prepared 720.mp4 asset",
+      "responses": {
+        "200": {
+          "description": "Permitted asset",
+          "content": {
+            "video/mp4": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/review-jobs/{id}/frames.txt": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "getFrameIndex",
+      "summary": "Read a prepared frames.txt asset",
+      "responses": {
+        "200": {
+          "description": "Permitted asset",
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  }
+}

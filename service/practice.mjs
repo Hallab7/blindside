@@ -27,7 +27,7 @@ export async function assignmentStatus(pool,actor,id) {
   return (await pool.query(`SELECT p.id,p.email,coalesce(r.status,'unopened') AS status,
     CASE WHEN r.share AND r.status='accepted' THEN a.command END AS response,
     CASE WHEN r.share AND r.status='accepted' THEN a.reflection END AS reflection
-    FROM lessons l JOIN available_team_reviews s ON s.id=l.team_review_id JOIN accounts p ON p.id=s.account_id
+    FROM lessons l JOIN lesson_audience s ON s.lesson_id=l.id JOIN accounts p ON p.id=s.account_id
     LEFT JOIN lesson_responses r ON r.lesson_id=l.id AND r.account_id=p.id
     LEFT JOIN lesson_attempts a ON a.lesson_id=l.id AND a.account_id=p.id
     WHERE l.id=$1 AND l.author_id=$2 ORDER BY p.email`,[id,actor])).rows;
@@ -37,7 +37,7 @@ export async function feedback(pool,actor,id,player,input) {
   if(!validId(player)) invalid();
   const lesson=await lessonDetail(pool,actor,id);
   if(!lesson.author && (actor!==player || !lesson.outcome)) missing();
-  const active=await pool.query(`SELECT 1 FROM lessons l JOIN available_team_reviews r ON r.id=l.team_review_id
+  const active=await pool.query(`SELECT 1 FROM lessons l JOIN lesson_audience r ON r.lesson_id=l.id
     JOIN lesson_responses s ON s.lesson_id=l.id AND s.account_id=r.account_id
     JOIN lesson_attempts a ON a.lesson_id=l.id AND a.account_id=r.account_id WHERE l.id=$1 AND r.account_id=$2
     AND s.status='accepted' AND s.share AND (a.command->>'choice'<>'Skip' OR a.revealed_skip)`,[id,player]);
@@ -68,7 +68,7 @@ export async function practiceHome(pool,actor) {
     FROM field_logs f JOIN practice_cues c ON c.id=f.cue_id WHERE c.player_id=$1 ORDER BY f.created_at DESC`,[actor])).rows;
   const counts=(await pool.query(`SELECT count(*) FILTER(WHERE a.command->>'choice'=l.command->>'criterion')::int AS matching,
     count(*)::int AS scored FROM lesson_attempts a JOIN lessons l ON l.id=a.lesson_id
-    JOIN available_team_reviews r ON r.id=l.team_review_id AND r.account_id=a.account_id
+    JOIN lesson_audience r ON r.lesson_id=l.id AND r.account_id=a.account_id
     WHERE a.account_id=$1 AND NOT a.rehearsal AND l.command->>'criterion' IS NOT NULL AND a.command->>'choice' NOT IN ('Skip','Unsure')`,[actor])).rows[0];
   return {cues,logs,counts,exercises};
 }

@@ -65,7 +65,7 @@ For camera contributions, install FFmpeg with libx264 on the service host and pu
 
 Inside a session, **Import a full recording** accepts a private MP4, MOV or WebM up to 20 GiB and 180 minutes. Select the same file after a pause to resume verified 4 MiB parts. The service inspects the assembled movie before attaching it. The timeline supports separate period clocks, attacking direction, marker correction and undo. Camera capture in a supported browser retains local fragments for later import.
 
-**Prepare review copies** queues silent 360p and 720p previews and a source-frame timestamp index. FFmpeg is required on the service host. The worker uses the packaged FFprobe by default. `BLINDSIDE_FFPROBE` can select a compatible system installation. Reopening review media checks the current source grant. Unfinished uploads expire after 48 hours of inactivity.
+**Prepare review copies** queues silent 360p and 720p previews and a source-frame timestamp index. FFmpeg is required on the service host. The worker uses the packaged FFprobe on Windows and the system ffprobe on other hosts. `BLINDSIDE_FFPROBE` can select a compatible system installation. Reopening review media checks the current source grant. Unfinished uploads expire after 48 hours of inactivity.
 
 ## Android and browser handoff
 

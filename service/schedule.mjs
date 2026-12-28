@@ -116,6 +116,27 @@ export async function saveSchedule(pool, owner, input) {
       [owner, input.series, input.from],
     );
     if (input.revision !== (prior.rows[0]?.revision ?? 0) || prior.rows[0]?.past) conflict();
+    if (input.teamId != null) {
+      if (
+        input.action !== 'save' ||
+        input.from !== 0 ||
+        prior.rowCount ||
+        !validId(input.teamId) ||
+        !Array.isArray(input.recipients) ||
+        !input.recipients.length ||
+        input.recipients.length > 100 ||
+        !input.recipients.every(validId) ||
+        new Set(input.recipients).size !== input.recipients.length
+      )
+        invalid();
+      const audience = await db.query(
+        `INSERT INTO scheduled_recipients(owner_id,series,author_tenure,recipient_tenure)
+        SELECT $1,$2,a.tenure_id,m.tenure_id FROM team_memberships a JOIN team_memberships m USING(workspace_id)
+        WHERE a.account_id=$1 AND a.workspace_id=$3 AND a.role IN ('manager','coach') AND m.account_id=ANY($4::uuid[])`,
+        [owner, input.series, input.teamId, input.recipients],
+      );
+      if (audience.rowCount !== input.recipients.length) conflict();
+    }
     if (input.action === 'cancel' || input.future === true)
       await db.query(
         `UPDATE practice_occurrences SET cancelled=true,revision=revision+1 WHERE owner_id=$1 AND series=$2
@@ -146,7 +167,13 @@ export async function scheduleHome(pool, actor) {
   const owner = actor.accountId;
   const sessions = (
     await pool.query(
-      "SELECT series,ordinal,label,zone,wall_time AS local,instant,revision FROM practice_occurrences WHERE owner_id=$1 AND NOT cancelled AND instant>now()-interval '1 day' ORDER BY instant",
+      `SELECT p.series,p.ordinal,p.label,p.zone,p.wall_time AS local,p.instant,p.revision,p.owner_id=$1 AS editable
+       FROM practice_occurrences p WHERE NOT p.cancelled AND p.instant>now()-interval '1 day'
+       AND (p.owner_id=$1 OR EXISTS(SELECT 1 FROM scheduled_recipients r
+         JOIN team_memberships a ON a.tenure_id=r.author_tenure AND a.role IN ('manager','coach')
+         JOIN team_memberships m ON m.tenure_id=r.recipient_tenure AND m.workspace_id=a.workspace_id
+         WHERE r.owner_id=p.owner_id AND r.series=p.series AND m.account_id=$1))
+       ORDER BY p.instant,p.series,p.ordinal`,
       [owner],
     )
   ).rows;

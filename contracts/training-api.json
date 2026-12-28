@@ -1918,6 +1918,18 @@
                 },
                 "revision": {
                   "type": "integer"
+                },
+                "teamId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "recipients": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "uniqueItems": true
                 }
               }
             }

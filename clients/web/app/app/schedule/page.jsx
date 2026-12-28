@@ -9,7 +9,13 @@ export default async function Page() {
     <main className="workspace shell stack" id="main">
       <Link href="/app">← My sessions</Link>
       <h1>Schedule and inbox</h1>
-      <Schedule initial={data} device={me.deviceId} />
+      <Schedule
+        initial={data}
+        device={me.deviceId}
+        teams={(await privateRead('workspaces')).filter(
+          (w) => w.kind === 'team' && ['coach', 'manager'].includes(w.role),
+        )}
+      />
       <Reminders initial={await privateRead('reminders')} />
     </main>
   );

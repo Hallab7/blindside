@@ -80,7 +80,15 @@ export async function exerciseAudience({pool,call,host,team,source,terms}) {
   assert.equal((await call('team-reviews/'+secondary,'DELETE',undefined,host.token)).status,200);
   await assert.rejects(lessonDetail(pool,player,pairedId),{status:404});
   assert.equal((await lessonDetail(pool,player,lessonId)).question,publish.question);
+  const {scheduleHome}=await import('../service/schedule.mjs');
+  const calendar={action:'save',series:randomUUID(),revision:0,from:0,label:'Tuesday team practice',local:'2099-05-05T18:00',zone:'Europe/London',
+    weeks:2,fold:'earlier',teamId:team,recipients:[members[0],members[1]]};
+  assert.equal((await call('schedule','POST',calendar,host.token)).status,200);
+  const scheduleFor=async id=>(await scheduleHome(pool,{accountId:id,deviceId:randomUUID()})).sessions.filter(s=>s.series===calendar.series);
+  assert.equal((await scheduleFor(members[0])).length,2);
+  assert.equal((await scheduleFor(members[1]))[0].editable,false);
   await join(members[6]);
+  assert.equal((await scheduleFor(members[6])).length,0);
   const rosterPath='workspaces/'+team+'/roster';
   for(const memberId of members.slice(-2)){
     const labels={action:'labels',memberId,season:'Winter',squad:'Reserves',position:'Forward',groups:['Attack']};
@@ -92,6 +100,7 @@ export async function exerciseAudience({pool,call,host,team,source,terms}) {
   await assert.rejects(reviewMovie(pool,members[6],review.id),{status:404});
   await pool.query('DELETE FROM team_memberships WHERE workspace_id=$1 AND account_id=$2',[team,members[0]]);
   await join(members[0]);
+  assert.equal((await scheduleFor(members[0])).length,0);
   await assert.rejects(reviewMovie(pool,members[0],review.id),{status:404});
   assert.equal((await call('team-reviews/'+review.id,'DELETE',undefined,host.token)).status,200);
   await assert.rejects(reviewMovie(pool,members[1],review.id),{status:404});

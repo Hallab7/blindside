@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-export default function Schedule({ initial, device }) {
+import TeamCalendar from './team-calendar';
+
+export default function Schedule({ initial, device, teams }) {
   const [data, setData] = useState(initial),
     [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false),
@@ -76,20 +78,26 @@ export default function Schedule({ initial, device }) {
             <p>
               {s.local.replace('T', ' ')} · {s.zone}
             </p>
-            <button onClick={() => setEditing(s)}>Edit occurrence</button>
-            <button
-              disabled={busy}
-              onClick={() =>
-                change('schedule', {
-                  action: 'cancel',
-                  series: s.series,
-                  revision: s.revision,
-                  from: s.ordinal,
-                })
-              }
-            >
-              Cancel occurrence
-            </button>
+            {s.editable ? (
+              <>
+                <button onClick={() => setEditing(s)}>Edit occurrence</button>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    change('schedule', {
+                      action: 'cancel',
+                      series: s.series,
+                      revision: s.revision,
+                      from: s.ordinal,
+                    })
+                  }
+                >
+                  Cancel occurrence
+                </button>
+              </>
+            ) : (
+              <p>Team training</p>
+            )}
           </article>
         ))}
         <form
@@ -103,6 +111,7 @@ export default function Schedule({ initial, device }) {
               series: editing?.series ?? crypto.randomUUID(),
               from: editing?.ordinal ?? 0,
               revision: editing?.revision ?? 0,
+              ...(f.get('teamId') ? { teamId: f.get('teamId'), recipients: f.getAll('recipient') } : {}),
               label: f.get('label'),
               local: f.get('local'),
               zone: f.get('zone'),
@@ -113,6 +122,7 @@ export default function Schedule({ initial, device }) {
           }}
         >
           <h3>{editing ? 'Edit training' : 'Schedule training'}</h3>
+          {!editing && <TeamCalendar teams={teams} />}
           <label>
             Session name
             <input name="label" defaultValue={editing?.label} required maxLength={160} />

@@ -75,6 +75,7 @@ final class NotebookJourney: XCTestCase {
         let screenshotURL = FileManager.default.temporaryDirectory.appendingPathComponent("picker-screen.png")
         var lastTap = Date.distantPast
         var selectedMovie = false
+        var interactions: [String] = []
         var attemptedImport = false
         var lastLabels: [String] = []
         let deadline = Date().addingTimeInterval(90)
@@ -95,7 +96,9 @@ final class NotebookJourney: XCTestCase {
                 }) else { return false }
                 let box = match.1
                 let y = 1 - box.midY - (thumbnail ? 2.8 * box.height : 0)
-                app.coordinate(withNormalizedOffset: CGVector(dx: box.midX, dy: y)).tap()
+                let display = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+                display.coordinate(withNormalizedOffset: CGVector(dx: box.midX, dy: y)).tap()
+                interactions.append(prefix)
                 return true
             }
             if app.buttons["Open recording 1"].exists { return }
@@ -114,14 +117,14 @@ final class NotebookJourney: XCTestCase {
                 }
                 // A location can appear both in the toolbar and as a folder tile. Choose only
                 // a content tile so the test cannot navigate back out through the toolbar.
-                if tapVisible("Imports", inBody: true) ||
-                    tapVisible("Blindside", inBody: true) ||
+                if tapVisible("Blindside", inBody: true) ||
                     tapVisible(location, inBody: true) {
                     lastTap = Date()
                 }
             }
             RunLoop.current.run(until: Date().addingTimeInterval(1))
         }
-        XCTFail("Files did not show the generated recording. Visible labels: " + lastLabels.joined(separator: ", "))
+        XCTFail("Import remained incomplete. Taps: " + interactions.joined(separator: ", ") +
+            ". Visible labels: " + lastLabels.joined(separator: ", "))
     }
 }

@@ -18,11 +18,6 @@ struct NotebookView: View {
     @State private var restoredLibrary = false
     @Environment(\.horizontalSizeClass) private var width
 
-    private var importsDirectory: URL? {
-        let folder = URL.documentsDirectory.appending(path: "Imports", directoryHint: .isDirectory)
-        return FileManager.default.fileExists(atPath: folder.path) ? folder : nil
-    }
-
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -59,7 +54,7 @@ struct NotebookView: View {
                 case .failure(let error): store.message = error.localizedDescription
                 }
             }
-            .fileDialogDefaultDirectory(importsDirectory)
+            .fileDialogDefaultDirectory(URL.documentsDirectory)
         }
         .tint(Color(red: 0.12, green: 0.31, blue: 0.23))
     }

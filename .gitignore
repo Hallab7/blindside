@@ -20,3 +20,6 @@ xcuserdata/
 *.p8
 *.mobileprovision
 .DS_Store
+clients/apple/Blindside.xcodeproj/
+clients/android/.kotlin/
+clients/android/.idea/

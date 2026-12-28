@@ -23,3 +23,20 @@ node scripts/check-native.mjs .local/contract-test/swift-roundtrip
 ```
 
 Run `npm run generate` after a wire schema change and commit the generated types. An incompatible required field or clock representation requires a new schema version and an explicit upgrade path. The v1 reader rejects other versions and callers retain their original draft.
+
+## Local environments
+
+Run `node scripts/local-database.mjs up development` to initialize or reopen the persistent development database. Use `down development` to stop it while retaining the data. Each profile has its own loopback cluster, database role, credentials and private object directory under the ignored `.local/` folder. The service checks the actual connected database identity and applies migrations in a transaction. Set `PG_BIN` if PostgreSQL is outside PATH.
+
+| Profile | PostgreSQL port | Database and role | Application suffix |
+| --- | --- | --- | --- |
+| development | 55432 | blindside_development | development |
+| verification | 55433 | blindside_verification | verification |
+| pilot | 55434 | blindside_pilot | pilot |
+| reviewer | 55435 | blindside_reviewer | reviewer |
+
+The environment tests create and drop their own databases and roles inside the disposable test cluster. Use a dedicated test cluster for `npm test`.
+
+## Native builds
+
+Android uses JDK 21, Gradle 8.13, Android SDK 36.1 and build tools 36.1.0. Run `clients/android/gradlew -p clients/android :app:assembleDevelopmentDebug` (use `gradlew.bat` on Windows). Debug builds use the machine's Android debug keystore. The Apple project is generated from `clients/apple/project.yml` with XcodeGen 2.44.1. In that directory run `xcodegen generate`, select BlindsidePhone or BlindsidePad and select the intended configuration. For device signing, select your Apple development team. CI builds verification targets and launches the Apple applications in matching simulators.

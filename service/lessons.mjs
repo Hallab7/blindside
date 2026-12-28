@@ -19,13 +19,13 @@ const visible=`(l.author_id=$1 OR EXISTS(SELECT 1 FROM reviewer_guests g WHERE g
 export {visible as lessonVisibility};
 export async function lessonsFor(pool,actor) {
   return (await pool.query(`SELECT l.id,l.family_id AS "familyId",l.version,l.question,
-    (l.author_id=$1) AS author,a.id AS "attemptId" FROM lessons l
+    (l.author_id=$1) AS author,a.id AS "attemptId",l.command->>'dueAt' AS "dueAt" FROM lessons l
     LEFT JOIN lesson_attempts a ON a.lesson_id=l.id AND a.account_id=$1 WHERE ${visible}
     ORDER BY l.question,l.version DESC`,[actor])).rows;
 }
 export async function lessonDetail(pool,actor,id) {
   if(!validId(id)) missing();
-  const result=await pool.query(`SELECT l.id,l.version,l.question,l.options,(l.author_id=$1) AS author,
+  const result=await pool.query(`SELECT l.id,l.version,l.question,l.options,l.command->>'dueAt' AS "dueAt",(l.author_id=$1) AS author,
     a.id AS "attemptId",a.command AS response,a.rehearsal,a.reflection,CASE WHEN a.id IS NOT NULL AND (a.command->>'choice'<>'Skip' OR a.rehearsal AND a.revealed_skip) THEN l.outcome END AS outcome,
     CASE WHEN a.id IS NOT NULL AND (a.command->>'choice'<>'Skip' OR a.rehearsal AND a.revealed_skip) THEN l.source_b IS NOT NULL ELSE false END AS paired
     FROM lessons l LEFT JOIN lesson_attempts a ON l.id=a.lesson_id AND a.account_id=$1 WHERE l.id=$2 AND ${visible}`,[actor,id]);
@@ -43,6 +43,8 @@ export async function publishLesson(pool,storage,author,input) {
     (input.mapId && !validId(input.mapId)) || (input.mapId && input.teamReviewId && !validId(input.reviewB)) ||
     (input.reviewB && (!input.teamReviewId || !input.mapId || input.reviewB===input.teamReviewId))) invalid();
   if(input.options.some(option=>['skip','unsure'].includes(option.trim().toLowerCase())) || new Set(input.options.map(o=>o.trim().toLowerCase())).size!==input.options.length)invalid();
+  if(input.dueAt != null && (typeof input.dueAt !== 'string' || !Number.isFinite(Date.parse(input.dueAt)) ||
+      !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(input.dueAt))) invalid();
   if(input.criterion && !input.options.includes(input.criterion)) invalid();
   if(input.criteria && (!Array.isArray(input.criteria) || input.criteria.length>input.options.length ||
      input.criteria.some(option=>!input.options.includes(option)) || new Set(input.criteria).size!==input.criteria.length))invalid();
@@ -131,8 +133,12 @@ export async function answerLesson(pool,actor,id,input) {
   if(!validId(input?.id) || ![...lesson.options,'Unsure','Skip'].includes(input.choice) ||
     typeof input.reason!=='string'||input.reason.length>1600||!Number.isInteger(input.confidence)||input.confidence<0||input.confidence>5) invalid();
   const attempt=await pool.query(`INSERT INTO lesson_attempts(lesson_id,account_id,id,command,rehearsal)
-    SELECT l.id,$1,$3,$4,(l.author_id=$1 OR EXISTS(SELECT 1 FROM team_reviews r JOIN team_review_recipients s ON s.review_id=r.id
-      WHERE r.source_id IN (l.source_id,l.source_b) AND s.account_id=$1 AND NOT coalesce((r.terms->>'phaseLimited')::boolean,false)))
+    SELECT l.id,$1,$3,$4,(l.author_id=$1 OR EXISTS(SELECT 1 FROM lesson_attempts previous JOIN lessons familiar ON familiar.id=previous.lesson_id
+      WHERE previous.account_id=$1 AND familiar.family_id=l.family_id AND familiar.id<>l.id)
+      OR EXISTS(SELECT 1 FROM team_reviews r JOIN team_review_recipients s ON s.review_id=r.id
+      JOIN session_sources shown ON shown.id=r.source_id
+      WHERE s.account_id=$1 AND NOT coalesce((r.terms->>'phaseLimited')::boolean,false)
+      AND (r.source_id IN (l.source_id,l.source_b) OR shown.digest IN (SELECT digest FROM session_sources WHERE id IN (l.source_id,l.source_b)))))
     FROM lessons l WHERE l.id=$2 AND ${visible}
     ON CONFLICT(lesson_id,account_id) DO UPDATE SET id=lesson_attempts.id WHERE lesson_attempts.id=excluded.id AND lesson_attempts.command=excluded.command
     RETURNING id,rehearsal`,[actor,id,input.id,input]);

@@ -858,6 +858,9 @@
     },
     "/v1/lessons/{id}/opposite.mp4": {
       "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1opposite.mp4"
+    },
+    "/v1/lessons/{id}/assignment-summary": {
+      "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1assignment-summary"
     }
   },
   "components": {

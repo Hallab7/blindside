@@ -181,6 +181,21 @@
               "properties": {
                 "action": {
                   "type": "string"
+                },
+                "squad": {
+                  "type": "string"
+                },
+                "season": {
+                  "type": "string"
+                },
+                "position": {
+                  "type": "string"
+                },
+                "groups": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               }
             }
@@ -946,6 +961,19 @@
                 },
                 "reviewedPrompt": {
                   "type": "boolean"
+                },
+                "dueAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "criteria": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               }
             }
@@ -1262,6 +1290,10 @@
                 },
                 "note": {
                   "type": "string"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
                 }
               }
             }
@@ -2654,6 +2686,31 @@
         },
         "206": {
           "description": "Requested byte range"
+        },
+        "default": {
+          "description": "Request refused or resource unavailable"
+        }
+      }
+    }
+  },
+  "/v1/lessons/{id}/assignment-summary": {
+    "parameters": [
+      {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    ],
+    "get": {
+      "operationId": "readCoachAssignmentCounts",
+      "summary": "Read consent-scoped assignment totals and the scored response denominator",
+      "responses": {
+        "200": {
+          "description": "Request completed"
         },
         "default": {
           "description": "Request refused or resource unavailable"

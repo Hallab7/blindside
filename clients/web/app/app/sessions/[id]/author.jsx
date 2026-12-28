@@ -10,6 +10,7 @@ export default function Author({session,maps,reviews,versions}) {
     const input={sourceId:d.get('source'),teamReviewId:d.get('review')||null,reviewB:d.get('reviewB')||null,mapId:d.get('map')||null,previousId:d.get('previous')||null,
       question:d.get('question'),criteria:d.get('criterion').split('\n').map(s=>s.trim()).filter(Boolean),options:d.get('options').split('\n').map(s=>s.trim()).filter(Boolean),outcome:d.get('outcome'),
       startMs:Math.round(Number(d.get('start'))*1000),cutMs:Math.round(Number(d.get('cut'))*1000),endMs:Math.round(Number(d.get('end'))*1000),reviewedPrompt:d.has('neutral')};
+    if(d.get('due'))input.dueAt=new Date(d.get('due')).toISOString();
     const key=JSON.stringify(input);if(pending.current?.key!==key)pending.current={key,id:crypto.randomUUID()};
     setBusy(true);
     try{
@@ -26,6 +27,7 @@ export default function Author({session,maps,reviews,versions}) {
     <label>Version of<select name="previous"><option value="">New decision</option>{versions.map(v=><option key={v.id} value={v.id}>{v.question} · v{v.version}</option>)}</select></label>
     <p>Enter seconds on the selected recording. For a team review, use seconds within the shared clip. The approach ends immediately before the cut.</p>
     {[['start','Approach starts'],['cut','Reveal starts'],['end','Reveal ends']].map(([name,label])=><label key={name}>{label} (seconds)<input name={name} type="number" min="0" step=".001" required /></label>)}
+    <label>Assignment due time (optional, local time)<input name="due" type="datetime-local"/></label>
     <label>Decision question<input name="question" maxLength={240} required/></label>
     <label>Neutral choices, one per line<textarea name="options" rows="4" required /></label>
     <label>Optional coach rubric (one accepted choice per line)<textarea name="criterion" rows="2" maxLength={600}/></label>

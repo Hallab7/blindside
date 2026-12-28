@@ -146,6 +146,18 @@ try {
   await page.getByLabel('Your reflection').fill('Scan before receiving.');
   await page.getByRole('button',{name:'Save reflection'}).click();
   await page.getByText('Reflection saved.').waitFor();
+  await page.getByRole('button',{name:'Draw on this frame'}).click();
+  await page.getByText('Place points with the keyboard').click();
+  await page.getByLabel('Horizontal percent').fill('20');
+  await page.getByRole('button',{name:'Add point'}).click();
+  await page.getByLabel('Horizontal percent').fill('65');
+  await page.getByRole('button',{name:'Add point'}).click();
+  await page.getByLabel('Drawing description').fill('Support run');
+  await page.getByRole('button',{name:'Save frame drawing'}).click();
+  await page.getByRole('button',{name:'Edit drawing or view history'}).click();
+  await page.getByLabel('Frame note').fill('Support run across the box');
+  await page.getByRole('button',{name:'Save revision'}).click();
+  await page.getByText('Drawing updated.').waitFor();
   await page.getByRole('link',{name:'Prepare an offline rehearsal'}).click();
   await page.getByRole('button',{name:'Download this lesson'}).click();
   await page.getByText('Download complete.').waitFor();

@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-export default function Coaching({lesson,people,account}) {
+export default function Coaching({lesson,people,account,summary}) {
   const self=people[0] || {};
   const [share,setShare]=useState(self.share || false),[member,setMember]=useState(''),[messages,setMessages]=useState([]),[note,setNote]=useState('');
   const root='/v1/lessons/'+lesson.id;
@@ -11,6 +11,9 @@ export default function Coaching({lesson,people,account}) {
   }
   function open(person){setMember(person);setMessages([]);submit('/feedback/'+person,null,setMessages);}
   return <section className="card stack"><h2>Assignment and feedback</h2>
+    {lesson.dueAt && <p>Due {new Date(lesson.dueAt).toLocaleString()}</p>}
+    {summary?.assigned>0 && <><dl className="history-counts">{['assigned','accepted','declined','unopened','withdrawn','shared','skipped','unsure'].map(key=><div key={key}><dt>{key}</dt><dd>{summary[key]}</dd></div>)}</dl>
+      <p>{summary.matching} of {summary.scored} shared, scored responses matched the coach rubric.</p></>}
     {!lesson.author && <><p>Assignment · {self.status || 'unopened'}</p>
       <label><input type="checkbox" checked={share} onChange={e=>setShare(e.target.checked)}/> Share my response and reflection with the coach</label>
       <div className="row">{['accepted','declined'].map(status=><button key={status} onClick={()=>submit('/assignment',{status,share},()=>location.reload())}>{status==='accepted'?'Accept assignment':'Decline assignment'}</button>)}</div>

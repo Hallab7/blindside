@@ -49,6 +49,27 @@ export async function exerciseAudience({pool,call,host,team,source,terms}) {
   const map=await (await call('sessions/'+inputs.session_id+'/alignments','POST',{id:mapId,periodId:period,a:track(source),b:track(inputs.second),startUs:1000000,freezeUs:1800000,endUs:3000000,
     check:{periodUs:2000000,aUs:2000000,bUs:2000000,clear:true}},host.token)).json();assert.equal(map.verified,true);
   async function scopedClip(sourceId,recipients){return (await (await call('team-reviews','POST',{...command,operationId:randomUUID(),sourceId,recipients,phaseLimited:true},host.token)).json()).id;}
+  const learners=[];
+  for(let i=0;i<6;i++){
+    const id=randomUUID();
+    await pool.query('INSERT INTO accounts(id,email) VALUES($1,$2)',[id,id+'@example.test']);
+    await join(id);learners.push(id);
+  }
+  const assessment=randomUUID(), grant=await scopedClip(source,learners);
+  const task={...publish,id:assessment,options:['Left','Right','Carry'],criteria:['Right','Carry'],
+    criterion:null,teamReviewId:grant,dueAt:'2027-01-10T15:00:00.000Z'};
+  assert.equal((await call('lessons','POST',task,host.token)).status,200);
+  for(const [i,choice] of ['Right','Carry','Left','Unsure','Skip','Left'].entries()){
+    await respondAssignment(pool,learners[i],assessment,{status:'accepted',share:true});
+    await answerLesson(pool,learners[i],assessment,{id:randomUUID(),choice,confidence:3,reason:'Available lane'});
+  }
+  await pool.query('DELETE FROM team_memberships WHERE workspace_id=$1 AND account_id=$2',[team,learners[5]]);
+  const summaryPath='lessons/'+assessment+'/assignment-summary';
+  const score=await (await call(summaryPath,'GET',undefined,host.token)).json();
+  assert.deepEqual([score.assigned,score.withdrawn,score.shared,score.matching,score.scored,score.unsure,score.skipped],[6,1,5,2,3,1,1]);
+  await respondAssignment(pool,learners[1],assessment,{status:'accepted',share:false});
+  const privateScore=await (await call(summaryPath,'GET',undefined,host.token)).json();
+  assert.deepEqual([privateScore.matching,privateScore.scored],[1,2]);
   const primary=await scopedClip(source,members.slice(0,3)),secondary=await scopedClip(inputs.second,members.slice(1,4)),pairedId=randomUUID();
   assert.equal((await call('lessons','POST',{...publish,id:pairedId,mapId,teamReviewId:primary,reviewB:secondary},host.token)).status,200);
   const {lessonDetail,lessonMovie}=await import('../service/lessons.mjs');

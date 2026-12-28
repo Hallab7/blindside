@@ -88,7 +88,7 @@ export async function scheduleHome(pool,actor){
   await Promise.all(queries.map(async ([kind,label,path,sql])=>{
     for(const r of (await pool.query(sql,[owner])).rows){if(kind==='N04' && r.result.verified)continue;add(kind,r.id,label,path);}
   }));
-  for(const lesson of await lessonsFor(pool,owner))if(!lesson.author && !lesson.attemptId)add('N06',lesson.id,'Decision assigned','/app/studio/'+lesson.id);
+  for(const lesson of await lessonsFor(pool,owner))if(!lesson.author && !lesson.attemptId)add('N06',lesson.id,'Decision assigned','/app/studio/'+lesson.id,lesson.dueAt ?? undefined);
   const active=await timer(pool,actor);
   if(active.state!=='idle')add('N09',active.revision,'Interval '+active.state,'/app/schedule');
   const actions=(await pool.query('SELECT event_key FROM inbox_actions WHERE owner_id=$1 AND (read OR snoozed_until>now())',[owner])).rows;

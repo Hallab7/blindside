@@ -33,6 +33,33 @@ export async function assignmentStatus(pool,actor,id) {
     WHERE l.id=$1 AND l.author_id=$2 ORDER BY p.email`,[id,actor])).rows;
 }
 
+export async function assignmentSummary(pool,actor,id) {
+  const current=await lessonDetail(pool,actor,id);
+  if(!current.author) missing();
+  const {rows}=await pool.query(`WITH recipients AS (
+    SELECT h.*,g.account_id IS NOT NULL AS active,r.status,
+      CASE WHEN g.account_id IS NOT NULL AND r.status='accepted' AND r.share THEN a.command->>'choice' END AS choice,
+      a.rehearsal, l.command AS rubric
+    FROM assigned_history h JOIN lessons l ON l.id=h.lesson_id
+    LEFT JOIN lesson_audience g ON g.lesson_id=h.lesson_id AND g.account_id=h.player_id
+    LEFT JOIN lesson_responses r ON r.lesson_id=h.lesson_id AND r.account_id=h.player_id
+    LEFT JOIN lesson_attempts a ON a.lesson_id=h.lesson_id AND a.account_id=h.player_id
+    WHERE h.lesson_id=$1 AND l.author_id=$2
+  ), results AS (
+    SELECT *, choice NOT IN ('Skip','Unsure') AND NOT rehearsal AND
+      (rubric->>'criterion' IS NOT NULL OR jsonb_array_length(rubric->'criteria')>0) AS scored FROM recipients
+  )
+  SELECT count(*)::int AS assigned,count(*) FILTER(WHERE NOT active)::int AS withdrawn,
+    count(*) FILTER(WHERE active AND status='accepted')::int AS accepted,
+    count(*) FILTER(WHERE active AND status='declined')::int AS declined,
+    count(*) FILTER(WHERE active AND NOT opened)::int AS unopened,
+    count(choice)::int AS shared,count(*) FILTER(WHERE choice='Skip')::int AS skipped,
+    count(*) FILTER(WHERE choice='Unsure')::int AS unsure,count(*) FILTER(WHERE scored)::int AS scored,
+    count(*) FILTER(WHERE scored AND (choice=rubric->>'criterion' OR rubric->'criteria' ? choice))::int AS matching
+    FROM results`,[id,actor]);
+  return rows[0];
+}
+
 export async function feedback(pool,actor,id,player,input) {
   if(!validId(player)) invalid();
   const lesson=await lessonDetail(pool,actor,id);

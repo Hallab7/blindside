@@ -1,13 +1,16 @@
 'use client';
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import PrivateFilm from '../../private-film';
 import DrawingHistory from './drawing-history';
 
 export default function Player({lesson,initial,checkpoint}) {
   const [resume,setResume]=useState(checkpoint);
+  const [ready,setReady]=useState(false);
+  useEffect(()=>setReady(true),[]);
   const [message,setMessage]=useState(''),[busy,setBusy]=useState(false),[angle,setAngle]=useState('A');
   const [layers,setLayers]=useState(initial),[points,setPoints]=useState([]),[drawing,setDrawing]=useState(false);
   const [time,setTime]=useState(0),[drawingMs,setDrawingMs]=useState(0);
+  const [coordinates,setCoordinates]=useState([50,50]);
   const video=useRef(null),receipt=useRef(null),switchPoint=useRef(null);
   const root='/v1/lessons/'+lesson.id;
   async function write(url,data,done){
@@ -41,7 +44,13 @@ export default function Player({lesson,initial,checkpoint}) {
     </div>{lesson.paired && <button onClick={()=>{switchPoint.current=video.current.currentTime;setAngle(angle==='A'?'B':'A');setPoints([]);setDrawing(false);}}>Switch angle</button>}
     {lesson.attemptId && <><button onClick={()=>{video.current.pause();setDrawingMs(Math.round(video.current.currentTime*1000));setDrawing(!drawing);setPoints([]);}}>{drawing?'Cancel drawing':'Draw on this frame'}</button>
       {drawing && <form onSubmit={e=>{e.preventDefault();write('drawings',{id:crypto.randomUUID(),angle,timeMs:drawingMs,points,note:new FormData(e.currentTarget).get('note')},
-        saved=>{setLayers(saved);setPoints([]);setDrawing(false);});}}><label>Drawing description<input name="note" maxLength={300}/></label><button disabled={busy || points.length<2}>Save frame drawing</button></form>}
+        saved=>{setLayers(saved);setPoints([]);setDrawing(false);});}}><details><summary>Place points with the keyboard</summary><fieldset><legend>Position in frame</legend>
+        {['Horizontal','Vertical'].map((name,i)=><label key={name}>{name} percent<input type="number" min="0" max="100" value={coordinates[i]}
+          onChange={e=>setCoordinates(old=>old.map((value,j)=>i===j?e.target.value:value))}/></label>)}
+        <button type="button" disabled={points.length>=512 || coordinates.some(n=>n==='' || !Number.isFinite(Number(n)) || Number(n)<0 || Number(n)>100)}
+          onClick={()=>setPoints(old=>[...old,coordinates.map(n=>Number(n)/100)])}>Add point</button>
+        <button type="button" disabled={!points.length} onClick={()=>setPoints(old=>old.slice(0,-1))}>Undo last point</button>
+        <span role="status">{points.length} points</span></fieldset></details><label>Drawing description<input name="note" maxLength={300}/></label><button disabled={busy || points.length<2}>Save frame drawing</button></form>}
       <ul>{layers.filter(l=>l.angle===angle).map(l=><li key={l.id}><button onClick={()=>{video.current.pause();video.current.currentTime=l.timeMs/1000;}}>{l.timeMs/1000}s · {l.note || 'Drawing'}</button><DrawingHistory layer={l} root={root} onSave={setLayers}/></li>)}</ul></>}
     {angle==='A' && <div className="row"><button onClick={()=>{video.current.currentTime=resume.positionMs/1000;}}>Resume at {(resume.positionMs/1000).toFixed(1)} s</button>
       <button disabled={busy} onClick={()=>write('checkpoint',{operationId:crypto.randomUUID(),revision:resume.revision,phase:lesson.outcome?'reveal':'approach',positionMs:time},r=>{setResume(r);setMessage('Playhead saved for another device.');})}>Save playhead</button></div>}
@@ -49,13 +58,13 @@ export default function Player({lesson,initial,checkpoint}) {
     {lesson.attemptId?<><h2>Your first response</h2><p>{lesson.response.choice} · confidence {lesson.response.confidence}/5</p><p>{lesson.response.reason}</p>
       <h2>What happened</h2><p>{lesson.outcome}</p>
       <form onSubmit={e=>{e.preventDefault();write('reflection',{text:new FormData(e.currentTarget).get('text')},()=>setMessage('Reflection saved.'));}}>
-      <label>Your reflection<textarea name="text" defaultValue={lesson.reflection} maxLength={2400} required/></label><button disabled={busy}>Save reflection</button></form>
+      <label>Your reflection<textarea name="text" defaultValue={lesson.reflection} maxLength={2400} required/></label><button disabled={busy || !ready}>Save reflection</button></form>
       {lesson.author && <><a href={root+'/export'} download>Export my permitted lesson</a><a href={'/offline/index.html?lesson='+lesson.id}>Prepare an offline rehearsal</a></>}</>:
       <form onSubmit={e=>{e.preventDefault();const fields=new FormData(e.currentTarget);
         receipt.current ||= crypto.randomUUID();write('answer',{id:receipt.current,choice:fields.get('choice'),reason:fields.get('reason'),confidence:Number(fields.get('confidence'))},()=>location.reload());}}>
         <h2>Your decision</h2><fieldset><legend>What would you do?</legend>{[...lesson.options,'Unsure','Skip'].map(choice=>
           <label key={choice}><input type="radio" name="choice" value={choice} required/>{choice}</label>)}</fieldset>
         <label>Confidence (0–5)<input type="number" name="confidence" min="0" max="5" defaultValue="3" required /></label>
-        <label>What did you see?<textarea name="reason" maxLength={1600}/></label><button className="primary" disabled={busy}>Commit first response</button></form>}
+        <label>What did you see?<textarea name="reason" maxLength={1600}/></label><button className="primary" disabled={busy || !ready}>Commit first response</button></form>}
     <p role="status">{message}</p></section></div>;
 }

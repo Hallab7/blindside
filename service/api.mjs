@@ -6,7 +6,7 @@ import { workspaces, createTeamWorkspace } from './workspaces.mjs';
 import { roster, offers, joinTeam, manageTeam } from './teams.mjs';
 import { cameraList, cameraAction, cameraUpload, cameraPreview } from './contributions.mjs';
 import { readBody, readJson } from './http.mjs';
-import {practiceHome,updatePractice,assignmentStatus,respondAssignment,feedback} from './practice.mjs';
+import {practiceHome,updatePractice,assignmentStatus,assignmentSummary,respondAssignment,feedback} from './practice.mjs';
 import {preparation,changePreparation} from './preparation.mjs';
 import {boxPart,boxWrite,transcribe,availablePartners} from './partners.mjs';
 import {checkpoint,rehearsalPack,syncReflection} from './continuity.mjs';
@@ -148,6 +148,8 @@ export function applicationApi({ pool, config, deliver, origin }) {
       if(path==='/v1/preparation' && method==='POST') return send(200,await changePreparation(pool,owner,await readJson(req)));
       if(path==='/v1/practice' && method==='GET')return send(200,await practiceHome(pool,owner));
       if(path==='/v1/practice' && method==='POST')return send(200,await updatePractice(pool,owner,await readJson(req)));
+      const scorecard=/^\/v1\/lessons\/([^/]+)\/assignment-summary$/.exec(path);
+      if(scorecard && method==='GET')return send(200,await assignmentSummary(pool,owner,scorecard[1]));
       const assignment=/^\/v1\/lessons\/([^/]+)\/assignment$/.exec(path);
       if(assignment && method==='GET')return send(200,await assignmentStatus(pool,owner,assignment[1]));
       if(assignment && method==='POST')return send(200,await respondAssignment(pool,owner,assignment[1],await readJson(req)));

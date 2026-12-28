@@ -25,7 +25,8 @@ targetTemplates:
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_STYLE: Automatic
         INFOPLIST_KEY_CFBundleDisplayName: Blindside
-        INFOPLIST_KEY_NSCameraUsageDescription: Check camera availability for recording a football training session.
+        INFOPLIST_KEY_NSCameraUsageDescription: Record a training session with your permission.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Record sound for a training video you choose to capture.
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
       configs:

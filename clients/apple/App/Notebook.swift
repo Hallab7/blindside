@@ -32,10 +32,10 @@ import AVFoundation
         }
     }
 
-    private func bytes(_ path: String, _ method: String = "GET", _ body: Data? = nil) async throws -> Data {
+    func bytes(_ path: String, _ method: String = "GET", _ body: Data? = nil) async throws -> Data {
         try await service.request(path, method: method, token: grant?.token, body: body)
     }
-    private func draftURL(_ name: String) throws -> URL {
+    func draftURL(_ name: String) throws -> URL {
         guard let grant else { throw ServiceFailure.expired }
         let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent(grant.accountId, isDirectory: true)
@@ -122,7 +122,8 @@ import AVFoundation
         guard let record = selected else { return }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let size = try url.resourceValues(forKeys:[.fileSizeKey]).fileSize, size <= 32*1024*1024 else { throw ServiceFailure.oversized }
+        guard let size = try url.resourceValues(forKeys:[.fileSizeKey]).fileSize, size > 0, size <= 20*1024*1024*1024 else { throw ServiceFailure.oversized }
+        if size > 32*1024*1024 || url.pathExtension.lowercased() == "mov" { try await importMatch(url,record:record,size:size);return }
         let data = try Data(contentsOf:url,options:.mappedIfSafe)
         guard data.count <= 32*1024*1024 else { throw ServiceFailure.oversized }
         let id = pendingUpload?.url == url ? pendingUpload!.id : UUID().uuidString
@@ -132,6 +133,7 @@ import AVFoundation
         pendingUpload = nil
         try await open(record.id)
     }
+    func setDecisionMovie(_ url: URL) { videoFile=url; player=AVPlayer(url:url) }
     func clearPlayback() {
         player?.pause(); player = nil
         if let url=videoFile { try? FileManager.default.removeItem(at:url) }

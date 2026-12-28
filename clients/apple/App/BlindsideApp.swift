@@ -15,6 +15,7 @@ struct NotebookView: View {
     @State private var code = ""
     @State private var consent = false
     @State private var choosingFile = false
+    @State private var recording = false
     @State private var restoredLibrary = false
     @Environment(\.horizontalSizeClass) private var width
 
@@ -77,6 +78,7 @@ struct NotebookView: View {
     private var library: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(store.email).foregroundStyle(.secondary)
+            NavigationLink("Decisions and field practice") { TrainingView(store:store) }
             Text("Your sessions").font(.title.bold())
             TextField("Session title",text:Binding(get:{store.pendingTitle},set:{store.updateTitle($0)})).textFieldStyle(.roundedBorder)
             Button("Create session") { store.perform { try await store.create() } }
@@ -103,8 +105,20 @@ struct NotebookView: View {
             ForEach(session.draft.playbackNotes ?? [],id: \.id) { note in
                 Text(note.text + " · " + String(format:"%.2f s",Double(note.playbackUs)/1_000_000))
             }
+            if !(session.sources ?? []).isEmpty { NavigationLink("Author a decision") { DecisionAuthor(store:store,session:session) } }
             Toggle("I have permission to store and review this footage privately.",isOn:$consent)
             Button("Import from Files") { choosingFile = true }.buttonStyle(.borderedProminent).disabled(!consent)
+            if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                Button("Record training video") { recording=true }.disabled(!consent)
+                    .fullScreenCover(isPresented:$recording) { CaptureMovie { url in
+                        if let url {
+                            do { try store.keepCapture(url,for:session.id); store.perform { try await store.resumeCaptures(session.id) } }
+                            catch { store.message=error.localizedDescription }
+                        }
+                        recording=false
+                    } }
+            }
+            Button("Resume saved recordings") { store.perform { try await store.resumeCaptures(session.id) } }.disabled(!consent)
             Button("Check camera access") {
                 store.perform {
                     let allowed = await AVCaptureDevice.requestAccess(for:.video)

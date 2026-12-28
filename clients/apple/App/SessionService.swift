@@ -26,7 +26,7 @@ enum ServiceFailure: LocalizedError {
         case .conflict: return "This session changed on another device. Reopen it to review the latest version."
         case .unavailable: return "The service could not finish this request. Check the connection and try again."
         case .configuration: return "This build needs a configured service address."
-        case .oversized: return "Choose an MP4 or WebM file up to 32 MiB."
+        case .oversized: return "Choose a nonempty training video up to 20 GiB."
         }
     }
 }

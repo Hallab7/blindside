@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Install pinned Android build inputs
-        run: sdkmanager "platforms;android-36.1" "build-tools;36.1.0"
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36.1" "build-tools;36.1.0"'
       - name: Build the verification APK
         working-directory: clients/android
         run: |

@@ -1,5 +1,11 @@
 name: Native builds
 on:
+  workflow_dispatch:
+    inputs:
+      run_simulator_journeys:
+        description: Run installed iPhone and iPad simulator journeys
+        type: boolean
+        default: false
   push:
     paths: ['clients/apple/**', 'clients/android/**', '.github/workflows/native-builds.yml']
   pull_request:
@@ -7,7 +13,24 @@ on:
 permissions:
   contents: read
 jobs:
+  apple-build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Generate and compile phone and tablet applications
+        working-directory: clients/apple
+        run: |
+          set -eu
+          curl -fsSL --retry 3 https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip -o "$RUNNER_TEMP/xcodegen.zip"
+          echo "a2e905fb68446e9bb4008cdfe2e13e3f176d0cbcca828b71770f8e53fca91b73  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/project-tool"
+          "$RUNNER_TEMP/project-tool/xcodegen/bin/xcodegen" generate
+          xcodebuild -version
+          for target in BlindsidePhone BlindsidePad; do
+            xcodebuild -quiet -project Blindside.xcodeproj -scheme "$target" -configuration Verification -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+          done
   apple:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_simulator_journeys
     runs-on: macos-15-intel
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer

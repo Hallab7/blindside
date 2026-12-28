@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { privateRead } from '../../../../lib/private-api';
 import Editor from './editor';
+import ShareRange from './share-range';
+import Contributions from '../../contributions/contributions';
 
 export const dynamic = 'force-dynamic';
 export default async function SessionPage({ params }) {
   const { id } = await params;
-  const session = await privateRead('sessions/' + encodeURIComponent(id));
+  const [session,spaces,actor] = await Promise.all([privateRead('sessions/'+encodeURIComponent(id)),privateRead('workspaces'),privateRead('me')]);
   return (
     <main id="main" className="workspace shell">
       <Link className="back" href="/app">
@@ -14,6 +16,8 @@ export default async function SessionPage({ params }) {
       <h1>{session.draft.title}</h1>
       <p className="lede">{session.draft.schedule.localDate} · Private session</p>
       <Editor session={session} />
+      <ShareRange owner={actor.accountId} session={session} teams={spaces.filter(s=>s.kind==='team' && s.role!=='player')} />
+      <Contributions host initial={await privateRead('sessions/'+encodeURIComponent(id)+'/contributions')} />
     </main>
   );
 }

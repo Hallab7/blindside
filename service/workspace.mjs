@@ -20,10 +20,15 @@ export async function getSession(pool, owner, id) {
   ]);
   if (!result.rowCount) throw new RequestProblem('unavailable', 404);
   const sources = await pool.query(
-    'SELECT id,content_type AS "contentType",byte_count::int AS "byteCount" FROM session_sources WHERE owner_id=$1 AND session_id=$2 ORDER BY created_at,id',
+    'SELECT id,origin,content_type AS "contentType",byte_count::int AS "byteCount" FROM notebook_sources WHERE owner_id=$1 AND session_id=$2 ORDER BY created_at,id',
     [owner, id],
   );
-  return { ...result.rows[0], sources: sources.rows };
+  const record=result.rows[0];
+  if (record.draft.playbackNotes) {
+    const permitted=new Set(sources.rows.map(source=>source.id));
+    record.draft.playbackNotes=record.draft.playbackNotes.filter(note=>permitted.has(note.sourceId));
+  }
+  return { ...record, sources: sources.rows };
 }
 export async function editSession(pool, owner, id, command) {
   if (!validId(id) || !Number.isSafeInteger(command?.baseRevision) || command.baseRevision < 1)
@@ -56,7 +61,7 @@ export async function editSession(pool, owner, id, command) {
     const notes = command.draft.playbackNotes ?? [];
     if (notes.length) {
       const allowed = await client.query(
-        'SELECT id FROM session_sources WHERE session_id=$1 AND owner_id=$2',
+        'SELECT id FROM notebook_sources WHERE session_id=$1 AND owner_id=$2',
         [id, owner],
       );
       const permitted = new Set(allowed.rows.map((row) => row.id));
@@ -156,7 +161,13 @@ export async function privateClip(pool, storage, owner, id) {
     'SELECT digest,content_type,byte_count FROM session_sources WHERE id=$1 AND owner_id=$2',
     [id, owner],
   );
-  if (!result.rowCount) throw new RequestProblem('unavailable', 404);
+  if (!result.rowCount) {
+    const camera=await pool.query(`SELECT private_movie AS bytes FROM camera_contributions
+      WHERE id=$1 AND host_id=$2 AND state='accepted' AND expires_at>now()`,[id,owner]);
+    if (!camera.rowCount) throw new RequestProblem('unavailable',404);
+    const bytes=camera.rows[0].bytes;
+    return {bytes,type:'video/mp4',size:bytes.length};
+  }
   const row = result.rows[0];
   const path = join(storage, 'originals', owner, row.digest);
   if ((await stat(path)).size !== Number(row.byte_count)) throw new RequestProblem('unavailable', 503);

@@ -36,7 +36,7 @@ export default function Invitation() {
     }
   }
   return (
-    <div className="stack">
+<div className="stack">
       {id && !accepted && (
         <button className="primary" disabled={busy} onClick={claim}>
           Accept invitation
@@ -44,6 +44,7 @@ export default function Invitation() {
       )}
       {!id && <p>Open the invitation link from the organizer.</p>}
       {message && <p role="status">{message}</p>}
+      {accepted && <a href="/app/contributions">Review filming terms and submit your camera angle</a>}
     </div>
   );
 }

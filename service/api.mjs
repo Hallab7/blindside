@@ -4,7 +4,9 @@ import { RequestProblem } from '../src/contracts.mjs';
 import { issueInvitation, claimInvitation } from './invitations.mjs';
 import { workspaces, createTeamWorkspace } from './workspaces.mjs';
 import { roster, offers, joinTeam, manageTeam } from './teams.mjs';
+import { cameraList, cameraAction, cameraUpload, cameraPreview } from './contributions.mjs';
 import { readBody, readJson } from './http.mjs';
+import { availableReviews, publishTeamReview, reviewMovie, withdrawReview } from './team-reviews.mjs';
 import { createSession } from './sessions.mjs';
 import { requestCode, confirmCode, currentDevice, devices, revokeDevice } from './identity.mjs';
 import { listSessions, getSession, editSession, attachClip, privateClip } from './workspace.mjs';
@@ -41,7 +43,8 @@ async function serveClip(req, res, clip) {
     headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + clip.size;
   }
   res.writeHead(req.headers.range ? 206 : 200, { ...headers, 'Content-Length': end - start + 1 });
-  await pipeline(createReadStream(clip.path, { start, end }), res);
+  if (clip.bytes) res.end(clip.bytes.subarray(start,end+1));
+  else await pipeline(createReadStream(clip.path, { start, end }), res);
 }
 
 export function applicationApi({ pool, config, deliver, origin }) {
@@ -82,6 +85,11 @@ export function applicationApi({ pool, config, deliver, origin }) {
         throw new RequestProblem('operation_conflict', 409);
       }
       if (path === '/v1/me' && method === 'GET') return send(200, actor);
+      if (path==='/v1/team-reviews' && method==='GET') return send(200,await availableReviews(pool,owner));
+      if (path==='/v1/team-reviews' && method==='POST') return send(200,await publishTeamReview(pool,config.storage,owner,await readJson(req)));
+      const review=/^\/v1\/team-reviews\/([^/]+)(\/movie)?$/.exec(path);
+      if (review?.[2] && method==='GET') return await serveClip(req,res,await reviewMovie(pool,owner,review[1]));
+      if (review && !review[2] && method==='DELETE') return send(200,await withdrawReview(pool,owner,review[1]));
       if (path === '/v1/team-offers' && method === 'GET') return send(200, await offers(pool,actor.email));
       const offer = /^\/v1\/team-offers\/([^/]+)\/accept$/.exec(path);
       if (offer && method === 'POST') return send(200, await joinTeam(pool,actor,offer[1]));
@@ -95,6 +103,20 @@ export function applicationApi({ pool, config, deliver, origin }) {
       const invitation = /^\/v1\/invitations\/([^/]+)\/claim$/.exec(path);
       if (invitation && method === 'POST')
         return send(200, await claimInvitation(pool, actor, invitation[1]));
+      const cancel = /^\/v1\/invitations\/([^/]+)\/cancel$/.exec(path);
+      if (cancel && method==='POST') {
+        const changed=await pool.query('UPDATE session_invitations SET cancelled=true WHERE id=$1 AND owner_id=$2 AND claimed_by IS NULL RETURNING id',[cancel[1],owner]);
+        if (!changed.rowCount) throw new RequestProblem('unavailable',404);
+        return send(200,changed.rows[0]);
+      }
+      if (path==='/v1/contributions' && method==='GET') return send(200,await cameraList(pool,owner));
+      const incoming=/^\/v1\/sessions\/([^/]+)\/contributions$/.exec(path);
+      if (incoming && method==='GET') return send(200,await cameraList(pool,owner,incoming[1]));
+      const camera=/^\/v1\/contributions\/([^/]+)(\/movie)?$/.exec(path);
+      if (camera && method==='POST' && !camera[2]) return send(200,await cameraAction(pool,owner,camera[1],await readJson(req)));
+      if (camera?.[2] && method==='GET') return await serveClip(req,res,await cameraPreview(pool,owner,camera[1]));
+      if (camera?.[2] && method==='PUT') return send(200,await cameraUpload(pool,config.storage,owner,camera[1],
+        ()=>readBody(req,32*1024*1024,'quota_exceeded')));
       if (path === '/v1/devices' && method === 'GET') return send(200, await devices(pool, owner));
       if (path === '/v1/auth/signout' && method === 'POST') {
         await revokeDevice(pool, owner, actor.deviceId);

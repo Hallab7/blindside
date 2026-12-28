@@ -55,6 +55,12 @@ For an Android development install connected over USB or the emulator, run `adb 
 
 Initialize the separate verification profile and start `node --env-file=.local/verification/service.env service/start.mjs`. Install the browser with `npx playwright install chromium`. Run `node --env-file=.local/verification/service.env tests/browser/week-one.mjs` from a second terminal. The test exercises the production web build and writes desktop and mobile screenshots to `.local/browser-evidence/`.
 
+## Team and contributor workflows
+
+Teams and invitations opens the roster and private offers for the signed-in account. A manager can invite adults by role and season, remove a member or transfer responsibility after a recent sign-in. The owner of a recording can grant named members a trimmed review. Membership changes apply at every read.
+
+For camera contributions, install FFmpeg with libx264 on the service host and put it on PATH, or set `BLINDSIDE_FFMPEG` to its executable. Each invitation is scoped to a recipient, session, period and camera angle. The contributor approves a range and expiry, and chooses whether to include audio. The local service renders just that range for the host. Accepted contributions are available in the original notebook. Withdrawing removes the service copy and its playback access.
+
 ## Android and browser handoff
 
 Start the same verification service and an Android emulator with an English system UI. Set `ANDROID_HOME` to the SDK directory. Build the verification APK with `:app:assembleVerificationDebug` and install it with `adb -s emulator-5554 install -r clients/android/app/build/outputs/apk/verification/debug/app-verification-debug.apk`. Set `BLINDSIDE_EMULATOR` if the emulator has a different serial.

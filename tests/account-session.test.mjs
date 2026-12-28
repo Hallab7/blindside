@@ -10,6 +10,7 @@ import { Readable } from 'node:stream';
 import pg from 'pg';
 import { migrate } from '../service/bootstrap.mjs';
 import { applicationApi } from '../service/api.mjs';
+import { exerciseAudience } from './team-audience.mjs';
 
 test('enroll, recover, revoke, edit and retrieve a private original recording', async (t) => {
   const schema = 'account_' + randomUUID().replaceAll('-', '');
@@ -120,7 +121,32 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   assert.deepEqual(await (await call('invitations', 'POST', invitation, phone.token)).json(), invited);
   const claim = 'invitations/' + invited.id + '/claim';
   assert.equal((await call(claim, 'POST', {}, phone.token)).status, 404);
-  assert.equal((await (await call(claim, 'POST', {}, other.token)).json()).purpose, 'contribute');
+  const claimed = await (await call(claim,'POST',{},other.token)).json();
+  assert.equal(claimed.purpose,'contribute');
+  assert.equal((await call(claim,'POST',{},other.token)).status,404);
+  const contribution = 'contributions/'+claimed.receipt;
+  const cameraFixture = await readFile('clients/web/public/training-pass.mp4');
+  const sendAngle = () => fetch(origin+'/v1/'+contribution+'/movie',{
+    method:'PUT',headers:{Authorization:'Bearer '+other.token},body:cameraFixture});
+  assert.equal((await sendAngle()).status,404);
+  const terms = {purpose:'private-training',audience:'session-host',adultConfirmed:true,
+    participants:'Synthetic adults fixture',venue:'Generated pitch',audio:false,startMs:1000,endMs:3000,
+    expiresAt:new Date(Date.now()+86400000).toISOString()};
+  assert.equal((await call(contribution,'POST',{action:'consent',terms,sessionId:randomUUID()},other.token)).status,409);
+  assert.equal((await call(contribution,'POST',{action:'consent',terms,sessionId:id},other.token)).status,200);
+  assert.equal((await sendAngle()).status,200);
+  assert.equal((await sendAngle()).status,200);
+  const preview = await call(contribution+'/movie','GET',undefined,phone.token);
+  assert.equal(preview.status,200);
+  const movie = Buffer.from(await preview.arrayBuffer());
+  assert.equal(movie.toString('ascii',4,8),'ftyp');
+  assert.notDeepEqual(movie,cameraFixture);
+  assert.equal((await call(contribution,'POST',{action:'accept'},phone.token)).status,200);
+  assert.equal((await call('sources/'+claimed.receipt,'GET',undefined,phone.token)).status,200);
+  assert.equal((await call(contribution,'POST',{action:'shorten',expiresAt:new Date(Date.now()-100).toISOString()},other.token)).status,200);
+  assert.equal((await call('sources/'+claimed.receipt,'GET',undefined,phone.token)).status,404);
+  assert.equal((await call(contribution,'POST',{action:'withdraw'},other.token)).status,200);
+  assert.equal((await pool.query('SELECT private_movie FROM camera_contributions WHERE id=$1',[claimed.receipt])).rows[0].private_movie,null);
   await pool.query("UPDATE session_invitations SET expires_at = now() - interval '1 second' WHERE id=$1", [
     invited.id,
   ]);
@@ -142,6 +168,7 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   const first = await upload();
   assert.equal(first.status, 200);
   const attached = await first.json();
+  await exerciseAudience({pool,call,host:phone,team:club.id,source:attached.id,terms});
   const object = join(storage, 'originals', phone.accountId, createHash('sha256').update(clip).digest('hex'));
   await rm(object);
   assert.deepEqual(await (await upload()).json(), attached);

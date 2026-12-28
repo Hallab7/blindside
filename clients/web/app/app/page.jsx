@@ -13,7 +13,8 @@ export default async function SessionsPage() {
         <span className="meta">{actor.email}</span>
       </div>
       <h1>Your sessions</h1>
-      <nav aria-label="Notebook"><Link href="/app/teams">Teams and invitations</Link></nav>
+      <nav className="row" aria-label="Notebook"><Link href="/app/teams">Teams and invitations</Link>
+        <Link href="/app/contributions">My camera contributions</Link></nav>
       <div className="workspace-grid">
         <section className="stack">
           <h2>Session library</h2>

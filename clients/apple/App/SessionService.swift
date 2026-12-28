@@ -16,7 +16,6 @@ struct SessionRecord: Decodable, Identifiable {
 }
 
 struct Challenge: Decodable { let challengeId: String }
-struct UploadedSource: Decodable { let id: String }
 struct Account: Decodable { let email: String }
 
 enum ServiceFailure: LocalizedError {

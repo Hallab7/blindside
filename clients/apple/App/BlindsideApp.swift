@@ -83,7 +83,7 @@ struct NotebookView: View {
     private func detail(_ session: SessionRecord) -> some View {
         VStack(alignment:.leading,spacing:18) {
             Text(session.draft.title).font(.title.bold())
-            Text(session.draft.schedule.localDate + " ? Private session").foregroundStyle(.secondary)
+            Text(session.draft.schedule.localDate + " · Private session").foregroundStyle(.secondary)
             if let player = store.player {
                 VideoPlayer(player:player).aspectRatio(16/9,contentMode:.fit)
                 Button("Mark this moment") { store.perform { try await store.mark() } }
@@ -92,7 +92,7 @@ struct NotebookView: View {
                 Button("Open recording " + String(index + 1)) { store.perform { try await store.play(source.id) } }
             }
             ForEach(session.draft.playbackNotes ?? [],id: \.id) { note in
-                Text(note.text + " ? " + String(format:"%.2f s",Double(note.playbackUs)/1_000_000))
+                Text(note.text + " · " + String(format:"%.2f s",Double(note.playbackUs)/1_000_000))
             }
             Toggle("I have permission to store and review this footage privately.",isOn:$consent)
             Button("Import from Files") { choosingFile = true }.buttonStyle(.borderedProminent).disabled(!consent)

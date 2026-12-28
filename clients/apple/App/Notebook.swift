@@ -107,7 +107,7 @@ import AVFoundation
         activeSource = source
         player = AVPlayer(url:url)
         if let note = selected?.draft.playbackNotes?.last(where:{$0.sourceId==source}) {
-            player?.seek(to:CMTime(value:note.playbackUs,timescale:1_000_000))
+            _ = await player?.seek(to:CMTime(value:note.playbackUs,timescale:1_000_000))
         }
     }
     func mark() async throws {

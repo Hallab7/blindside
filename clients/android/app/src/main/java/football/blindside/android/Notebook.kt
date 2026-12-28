@@ -1,0 +1,140 @@
+package football.blindside.android
+
+import android.app.Application
+import android.content.Context
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import football.blindside.contracts.CreateSession
+import football.blindside.contracts.SessionDraft
+import football.blindside.contracts.VenueSchedule
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.asRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+
+fun JSONArray.objects(): List<JSONObject> = List(length()) { getJSONObject(it) }
+private fun newId() = UUID.randomUUID().toString()
+
+class Notebook(private val app: Application) : AndroidViewModel(app) {
+    val api = SessionService()
+    private val vault = DeviceVault(app)
+    private var grant by mutableStateOf(vault.load())
+    val token get() = grant?.getString("token")
+    private val owner get() = checkNotNull(grant).getString("accountId")
+    private fun journal() = app.getSharedPreferences("notebook-" + owner,Context.MODE_PRIVATE)
+    var challenge by mutableStateOf("")
+    var email by mutableStateOf("")
+    var title by mutableStateOf("")
+        private set
+    var sessions by mutableStateOf(listOf<JSONObject>())
+    var selected by mutableStateOf<JSONObject?>(null)
+    var source by mutableStateOf<String?>(null)
+    var message by mutableStateOf("")
+    var busy by mutableStateOf(false)
+
+    init { if (token != null) perform { refresh() } }
+    fun perform(action: suspend () -> Unit) {
+        if (busy) return
+        busy = true; message = ""
+        viewModelScope.launch {
+            try { action() }
+            catch (e: SessionFailure) { if (e.status == 401 && token != null) reset(); message=e.message.orEmpty() }
+            catch (e: Exception) { message = "Could not finish. Check the connection or choose the file again." }
+            finally { busy=false }
+        }
+    }
+    fun setDraft(value: String) {
+        title = value
+        journal().edit().putString("title",value).remove("create").apply()
+    }
+    suspend fun begin(address: String) {
+        val data = api.request("auth/challenges","POST",body=jsonBody(JSONObject().put("email",address).toString()))
+        challenge = JSONObject(data).getString("challengeId")
+    }
+    suspend fun confirm(code: String) {
+        val body = JSONObject().put("challengeId",challenge).put("code",code).put("client","native").put("deviceLabel","Android")
+        val device = JSONObject(api.request("auth/confirm","POST",body=jsonBody(body.toString())))
+        vault.save(device);grant=device;challenge="";refresh()
+    }
+    suspend fun refresh() {
+        email = JSONObject(api.request("me",token=token)).getString("email")
+        sessions = JSONArray(api.request("sessions",token=token)).objects()
+        title = journal().getString("title","").orEmpty()
+    }
+    suspend fun create() {
+        val prefs = journal()
+        val command = prefs.getString("create",null) ?: run {
+            val schedule = VenueSchedule(LocalDate.now().toString(),LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")),ZoneId.systemDefault().id)
+            Json.encodeToString(CreateSession(1,newId(),0,SessionDraft(title.trim(),schedule,emptyList()))).also {
+                check(prefs.edit().putString("create",it).commit())
+            }
+        }
+        val result = JSONObject(api.request("sessions","POST",token,jsonBody(command)))
+        check(prefs.edit().remove("create").remove("title").commit())
+        refresh();open(result.getString("sessionId"))
+    }
+    suspend fun open(id: String) {
+        val record = JSONObject(api.request("sessions/" + id,token=token))
+        selected=record;source=record.getJSONArray("sources").optJSONObject(0)?.getString("id")
+    }
+    suspend fun upload(uri: Uri) {
+        val id = checkNotNull(selected).getString("id")
+        val prefs = journal()
+        val key = "upload-" + id
+        val saved = prefs.getString(key,null)?.let { JSONObject(it) }
+        val operation = if (saved?.optString("uri") == uri.toString()) saved.getString("id") else newId()
+        check(prefs.edit().putString(key,JSONObject().put("uri",uri.toString()).put("id",operation).toString()).commit())
+        val file = File.createTempFile("clip-", ".part",app.cacheDir)
+        try {
+            withContext(Dispatchers.IO) {
+                checkNotNull(app.contentResolver.openInputStream(uri)).use { input ->
+                    file.outputStream().use { out ->
+                        val buffer = ByteArray(65536)
+                        var total = 0
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            total += read
+                            if (total > 32*1024*1024) throw SessionFailure(413)
+                            out.write(buffer,0,read)
+                        }
+                    }
+                }
+            }
+            val type = app.contentResolver.getType(uri) ?: "video/mp4"
+            api.request("sessions/" + id + "/sources","POST",token,file.asRequestBody(type.toMediaType()),
+                mapOf("Idempotency-Key" to operation,"X-Footage-Grant" to "private-owner"))
+            prefs.edit().remove(key).apply()
+            open(id)
+        } finally { file.delete() }
+    }
+    suspend fun mark(milliseconds: Int) {
+        val record = checkNotNull(selected)
+        val id = record.getString("id")
+        val draft = JSONObject(record.getJSONObject("draft").toString())
+        val notes = draft.optJSONArray("playbackNotes") ?: JSONArray()
+        notes.put(JSONObject().put("id",newId()).put("sourceId",checkNotNull(source)).put("playbackUs",milliseconds.coerceAtLeast(0)*1000L).put("text","Review this moment"))
+        draft.put("playbackNotes",notes)
+        val body = JSONObject().put("schemaVersion",1).put("operationId",newId()).put("baseRevision",record.getInt("revision")).put("draft",draft)
+        api.request("sessions/" + id,"PATCH",token,jsonBody(body.toString()))
+        open(id)
+    }
+    private fun reset() {
+        vault.clear();grant=null;source=null;selected=null;sessions=emptyList();title="";email="";challenge=""
+    }
+    suspend fun signOut() { api.request("auth/signout","POST",token,jsonBody("{}"));reset() }
+}

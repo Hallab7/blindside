@@ -131,7 +131,13 @@ def main():
     session = next(item for item in sessions if item["draft"]["title"] == title)
     detail = api("sessions/"+session["id"],token=grant["token"])
     assert detail["revision"] == 2 and len(detail["sources"]) == 1 and len(detail["draft"]["playbackNotes"]) == 1
-    print("Passed Android sign-in, creation, picker upload, timestamp note, process restart and independent read.")
+    renamed = "Return"+suffix
+    subprocess.check_call(["node","--env-file=.local/verification/service.env","tests/browser/android-handoff.mjs",email,session["id"],renamed],cwd=ROOT)
+    tap(control("Back to sessions"))
+    tap(control("Refresh library"))
+    tap(control(renamed))
+    control("Review this moment · 2.0 s")
+    print("Passed Android sign-in, picker upload, restart and a web-to-Android title and playback-note handoff.")
 
 
 if __name__ == "__main__":

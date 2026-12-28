@@ -1,6 +1,7 @@
+import { login } from './login.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { environment } from '../../service/environment.mjs';
@@ -24,15 +25,7 @@ try {
   await page.getByRole('link', { name: 'Start a session' }).click();
   await page.waitForURL('**/login');
   const email = 'web-' + randomUUID() + '@example.test';
-  await page.getByLabel('Email address').fill(email);
-  const issued = page.waitForResponse((r) => r.url().endsWith('/v1/auth/challenges'));
-  await page.getByRole('button', { name: 'Get sign-in code' }).click();
-  const { challengeId } = await (await issued).json();
-  const message = JSON.parse(
-    await readFile(join(config.storage, 'development-mail', challengeId + '.json'), 'utf8'),
-  );
-  await page.getByLabel('Sign-in code').fill(message.code);
-  await page.getByRole('button', { name: 'Open my sessions' }).click();
+  await login(page,email,config.storage);
   await page.waitForURL('**/app');
   await page.getByLabel('Session title').fill('Sunday fixture');
   await page.reload();
@@ -53,6 +46,23 @@ try {
   await page.getByRole('heading', { name: 'Thursday return' }).waitFor();
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.screenshot({ path: join(output, 'session-desktop.png'), fullPage: true });
+  const guestEmail = 'guest-' + randomUUID() + '@example.test';
+  await page.getByText('Invite a contributor').click();
+  await page.getByLabel('Contributor email').fill(guestEmail);
+  await page.getByRole('button', {name:'Create invitation link'}).click();
+  const link = await page.getByLabel('Private invitation link').inputValue();
+  const guest = await browser.newContext({baseURL:origin});
+  const invited = await guest.newPage();
+  await invited.goto(link);
+  await invited.getByRole('button',{name:'Accept invitation'}).click();
+  await invited.waitForURL(url=>url.pathname==='/login');
+  await login(invited,guestEmail,config.storage);
+  await invited.waitForURL('**/join');
+  await invited.getByRole('button',{name:'Accept invitation'}).click();
+  await invited.getByText('You are registered as a contributor for this session.').waitFor();
+  const protectedResponse = await invited.request.get(privateUrl.replace('/app/sessions/','/v1/sessions/'));
+  assert.equal(protectedResponse.status(),404);
+  await guest.close();
   await page.getByRole('link', { name: '← My sessions' }).click();
   await page.getByText('Signed-in devices').click();
   await page.getByRole('button', { name: 'Sign out' }).click();

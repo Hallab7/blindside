@@ -114,7 +114,7 @@ import AVFoundation
         guard let record = selected, let source = activeSource, let seconds = player?.currentTime().seconds, seconds.isFinite else { return }
         let note = PlaybackNote(id:UUID().uuidString,sourceId:source,playbackUs:Int64((max(0,seconds)*1_000_000).rounded()),text:"Review this moment")
         let draft = SessionDraft(title:record.draft.title,schedule:record.draft.schedule,markers:record.draft.markers,playbackNotes:(record.draft.playbackNotes ?? []) + [note])
-        let command = CreateSession(schemaVersion:1,operationId:UUID().uuidString,baseRevision:record.revision,draft:draft)
+        let command = EditSession(schemaVersion:1,operationId:UUID().uuidString,baseRevision:record.revision,draft:draft)
         _ = try await bytes("sessions/" + record.id,"PATCH",JSONEncoder().encode(command))
         selected = try JSONDecoder().decode(SessionRecord.self,from:await bytes("sessions/" + record.id))
     }

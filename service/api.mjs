@@ -1,6 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { RequestProblem } from '../src/contracts.mjs';
+import { issueInvitation, claimInvitation } from './invitations.mjs';
 import { readJson } from './http.mjs';
 import { createSession } from './sessions.mjs';
 import { requestCode, confirmCode, currentDevice, devices, revokeDevice } from './identity.mjs';
@@ -90,6 +91,11 @@ export function applicationApi({ pool, config, deliver, origin }) {
         throw new RequestProblem('operation_conflict', 409);
       }
       if (path === '/v1/me' && method === 'GET') return send(200, actor);
+      if (path === '/v1/invitations' && method === 'POST')
+        return send(200, await issueInvitation(pool, owner, await readJson(req)));
+      const invitation = /^\/v1\/invitations\/([^/]+)\/claim$/.exec(path);
+      if (invitation && method === 'POST')
+        return send(200, await claimInvitation(pool, actor, invitation[1]));
       if (path === '/v1/devices' && method === 'GET') return send(200, await devices(pool, owner));
       if (path === '/v1/auth/signout' && method === 'POST') {
         await revokeDevice(pool, owner, actor.deviceId);

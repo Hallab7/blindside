@@ -58,3 +58,79 @@ struct PlaybackNote: Codable, Equatable {
     let playbackUs: Int64
     let text: String
 }
+
+struct EditSession: Codable, Equatable {
+    let schemaVersion: Int64
+    let operationId: String
+    let baseRevision: Int64
+    let draft: SessionDraft
+}
+
+struct SessionSummary: Codable, Equatable {
+    let id: String
+    let revision: Int64
+    let draft: SessionDraft
+}
+
+struct PrivateSource: Codable, Equatable {
+    let id: String
+    let contentType: String
+    let byteCount: Int64
+}
+
+struct SessionDetail: Codable, Equatable {
+    let id: String
+    let revision: Int64
+    let draft: SessionDraft
+    let sources: [PrivateSource]
+}
+
+struct EmailChallengeRequest: Codable, Equatable {
+    let email: String
+}
+
+struct EmailChallengeReceipt: Codable, Equatable {
+    let challengeId: String
+}
+
+struct ConfirmDeviceRequest: Codable, Equatable {
+    let challengeId: String
+    let code: String
+    let deviceLabel: String
+    let client: String?
+}
+
+struct DeviceAuthorization: Codable, Equatable {
+    let accountId: String
+    let deviceId: String
+    let token: String?
+}
+
+struct AccountIdentity: Codable, Equatable {
+    let accountId: String
+    let deviceId: String
+    let email: String
+}
+
+struct DeviceSummary: Codable, Equatable {
+    let id: String
+    let label: String
+    let createdAt: String
+}
+
+struct InvitationRequest: Codable, Equatable {
+    let sessionId: String
+    let operationId: String
+    let email: String
+}
+
+struct InvitationReceipt: Codable, Equatable {
+    let id: String
+    let expiresAt: String
+    let purpose: String?
+}
+
+struct SourceReceipt: Codable, Equatable {
+    let id: String
+    let byteCount: Int64
+}

@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
+import Invite from './invite';
 
 export default function Editor({ session }) {
   const [title, setTitle] = useState(session.draft.title);
@@ -200,6 +201,7 @@ export default function Editor({ session }) {
           </p>
         )}
       </section>
+      <Invite sessionId={session.id} />
     </div>
   );
 }

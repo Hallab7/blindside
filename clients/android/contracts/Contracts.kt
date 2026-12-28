@@ -70,3 +70,92 @@ data class PlaybackNote(
     val playbackUs: Long,
     val text: String,
 )
+
+@Serializable
+data class EditSession(
+    val schemaVersion: Long,
+    val operationId: String,
+    val baseRevision: Long,
+    val draft: SessionDraft,
+)
+
+@Serializable
+data class SessionSummary(
+    val id: String,
+    val revision: Long,
+    val draft: SessionDraft,
+)
+
+@Serializable
+data class PrivateSource(
+    val id: String,
+    val contentType: String,
+    val byteCount: Long,
+)
+
+@Serializable
+data class SessionDetail(
+    val id: String,
+    val revision: Long,
+    val draft: SessionDraft,
+    val sources: List<PrivateSource>,
+)
+
+@Serializable
+data class EmailChallengeRequest(
+    val email: String,
+)
+
+@Serializable
+data class EmailChallengeReceipt(
+    val challengeId: String,
+)
+
+@Serializable
+data class ConfirmDeviceRequest(
+    val challengeId: String,
+    val code: String,
+    val deviceLabel: String,
+    val client: String? = null,
+)
+
+@Serializable
+data class DeviceAuthorization(
+    val accountId: String,
+    val deviceId: String,
+    val token: String? = null,
+)
+
+@Serializable
+data class AccountIdentity(
+    val accountId: String,
+    val deviceId: String,
+    val email: String,
+)
+
+@Serializable
+data class DeviceSummary(
+    val id: String,
+    val label: String,
+    val createdAt: String,
+)
+
+@Serializable
+data class InvitationRequest(
+    val sessionId: String,
+    val operationId: String,
+    val email: String,
+)
+
+@Serializable
+data class InvitationReceipt(
+    val id: String,
+    val expiresAt: String,
+    val purpose: String? = null,
+)
+
+@Serializable
+data class SourceReceipt(
+    val id: String,
+    val byteCount: Long,
+)

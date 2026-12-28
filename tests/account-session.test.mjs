@@ -72,11 +72,24 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   assert.equal(phone.accountId, second.accountId);
   const other = await enter('two@example.test', 'Web');
   const payload = JSON.parse(await readFile('contracts/fixtures/create-session.json'));
-  const crossed = await call('sessions', 'POST', payload, other.token, { 'X-Expected-Account': phone.accountId });
+  const crossed = await call('sessions', 'POST', payload, other.token, {
+    'X-Expected-Account': phone.accountId,
+  });
   assert.equal(crossed.status, 409);
   assert.deepEqual(await (await call('sessions', 'GET', undefined, other.token)).json(), []);
   const created = await (await call('sessions', 'POST', payload, phone.token)).json();
   const id = created.sessionId;
+  const invitation = { sessionId: id, email: 'two@example.test', operationId: randomUUID() };
+  const invited = await (await call('invitations', 'POST', invitation, phone.token)).json();
+  assert.ok(invited.id);
+  assert.deepEqual(await (await call('invitations', 'POST', invitation, phone.token)).json(), invited);
+  const claim = 'invitations/' + invited.id + '/claim';
+  assert.equal((await call(claim, 'POST', {}, phone.token)).status, 404);
+  assert.equal((await (await call(claim, 'POST', {}, other.token)).json()).purpose, 'contribute');
+  await pool.query("UPDATE session_invitations SET expires_at = now() - interval '1 second' WHERE id=$1", [
+    invited.id,
+  ]);
+  assert.equal((await call(claim, 'POST', {}, other.token)).status, 404);
   assert.equal((await call('sessions/' + id, 'GET', undefined, other.token)).status, 404);
   const clip = await readFile('clients/web/public/training-pass.mp4');
   const uploadId = randomUUID();

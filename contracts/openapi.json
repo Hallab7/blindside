@@ -1,0 +1,308 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Blindside session API",
+    "version": "1.0.0"
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/v1/sessions": {
+      "post": {
+        "operationId": "createSession",
+        "description": "Create an owner-private session. operationId is the idempotency key within the authenticated principal and operation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSession"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Previously accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or unsupported schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign-in required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Operation key reused for changed content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "SchemaVersion": {
+        "type": "integer",
+        "const": 1
+      },
+      "Identifier": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "pattern": "^[a-zA-Z0-9_-]+$"
+      },
+      "PeriodOffset": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit",
+          "value"
+        ],
+        "properties": {
+          "unit": {
+            "type": "string",
+            "const": "period_us"
+          },
+          "value": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "SourceFrame": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit",
+          "value",
+          "timeBaseNumerator",
+          "timeBaseDenominator"
+        ],
+        "properties": {
+          "unit": {
+            "type": "string",
+            "const": "source_pts"
+          },
+          "value": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "timeBaseNumerator": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "timeBaseDenominator": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        }
+      },
+      "VenueSchedule": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "localDate",
+          "localTime",
+          "timeZone"
+        ],
+        "properties": {
+          "localDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "localTime": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8,
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$"
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "Marker": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "periodId",
+          "offset",
+          "sourceId",
+          "frame"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "periodId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "offset": {
+            "$ref": "#/components/schemas/PeriodOffset"
+          },
+          "sourceId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "frame": {
+            "$ref": "#/components/schemas/SourceFrame"
+          }
+        }
+      },
+      "SessionDraft": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "schedule",
+          "markers"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "\\S"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/VenueSchedule"
+          },
+          "markers": {
+            "type": "array",
+            "maxItems": 5000,
+            "items": {
+              "$ref": "#/components/schemas/Marker"
+            }
+          }
+        }
+      },
+      "CreateSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schemaVersion",
+          "operationId",
+          "baseRevision",
+          "draft"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "$ref": "#/components/schemas/SchemaVersion"
+          },
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "baseRevision": {
+            "type": "integer",
+            "const": 0
+          },
+          "draft": {
+            "$ref": "#/components/schemas/SessionDraft"
+          }
+        }
+      },
+      "Receipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schemaVersion",
+          "operationId",
+          "sessionId",
+          "revision",
+          "changeCursor"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "$ref": "#/components/schemas/SchemaVersion"
+          },
+          "operationId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "sessionId": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "changeCursor": {
+            "$ref": "#/components/schemas/Identifier"
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_request",
+              "unsupported_schema",
+              "operation_conflict",
+              "unauthenticated",
+              "unavailable",
+              "quota_exceeded"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -6,8 +6,9 @@ Watch the ball arrive. Pick a pass, carry, shot or defensive action. Explain wha
 
 Blindside is designed for players who can borrow a teammate’s phone, film a training exercise or bring an existing recording. A second angle can show what was outside the first frame. Neither camera can establish what a player actually saw or the one correct decision.
 
-**Project state · 28 December 2026**  
-Product and engineering specifications only. No application, account service, installer or hosted session is available. All behavior below is proposed.
+**Project state · In development**
+
+Implementation has started with the shared session contract and PostgreSQL command handler. The walkthrough below describes the planned product. See [local development](docs/development.md) to run the implementation checks.
 
 ## What a week looks like
 

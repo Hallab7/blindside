@@ -1,0 +1,36 @@
+name: Contracts
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18.3
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: blindside_test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      BLINDSIDE_TEST_DATABASE_URL: postgresql://postgres:fixture-only@127.0.0.1:5432/blindside_test
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .node-version
+      - run: npm ci --ignore-scripts
+      - run: npm run check:contracts && npm run typecheck && npm test
+      - name: Install pinned Kotlin compiler
+        run: |
+          curl -fsSL --retry 3 https://github.com/JetBrains/kotlin/releases/download/v2.2.20/kotlin-compiler-2.2.20.zip -o "$RUNNER_TEMP/compiler.zip"
+          echo "81f0264c9073b5cbbdb3ff8418cf2c5dac076879fc156fa1a6462f5a5acc4420  $RUNNER_TEMP/compiler.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/compiler.zip" -d "$RUNNER_TEMP/blindside-kotlin"
+          echo "KOTLIN_HOME=$RUNNER_TEMP/blindside-kotlin/kotlinc" >> "$GITHUB_ENV"
+      - run: node scripts/kotlin-contract.mjs
+      - name: Compile Swift and pass the same match through all codecs
+        run: |
+          swiftc --version
+          swiftc clients/apple/*.swift tests/native/main.swift -o .local/contract-test/swift-roundtrip
+          node scripts/check-native.mjs .local/contract-test/swift-roundtrip

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "operationId": "op_sunday_01",
+  "baseRevision": 0,
+  "draft": {
+    "title": "Sunday small-sided game",
+    "schedule": {
+      "localDate": "2026-12-27",
+      "localTime": "16:30:00",
+      "timeZone": "Africa/Lagos"
+    },
+    "markers": [
+      {
+        "id": "marker_1",
+        "periodId": "half_2",
+        "offset": {
+          "unit": "period_us",
+          "value": 300000000
+        },
+        "sourceId": "angle_b",
+        "frame": {
+          "unit": "source_pts",
+          "value": 27473400,
+          "timeBaseNumerator": 1,
+          "timeBaseDenominator": 90000
+        }
+      }
+    ]
+  }
+}

@@ -9,6 +9,10 @@ Blindside's first milestone covers enrollment, recovery and a private recording 
 | Android | A signed verification APK on the Android emulator imported the clip from Downloads and kept its session and marker across process termination. The browser added a second marker and renamed that session. Android reopened the changed session. After revocation and in a separate expiry run, the player signed in again and recovered an unsent draft. Switching to a team kept the personal draft private. | [Native test driver](../tests/native/android-journey.py) and [browser handoff](../tests/browser/android-handoff.mjs) |
 | iPhone and iPad | Both native applications enrolled the player, created a session and reopened it after process termination on separate Apple simulators. | [Apple simulator and Android build results](https://github.com/Hallab7/blindside/actions/runs/52273378051) |
 
+## Deferred device installations
+
+Physical-device installation is deferred at the owner's request. Implementation and local acceptance checks continue. The release record retains the outstanding hardware observations.
+
 ## Outstanding acceptance checks
 
 The extended iPhone test denied camera access, granted private-storage consent and displayed the generated clip in the native Files picker. The run did not observe a completed upload. The next revision changed how the test selects the file on screen. GitHub could not allocate a macOS runner for either verification attempt on that revision. Apple file import, playback and the iPhone-to-iPad media handoff remain open. [Observed picker run](https://github.com/Hallab7/blindside/actions/runs/52296505306) · [Latest runner attempts](https://github.com/Hallab7/blindside/actions/runs/52306109649).

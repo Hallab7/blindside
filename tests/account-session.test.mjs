@@ -78,6 +78,24 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   assert.deepEqual(await (await call('workspaces','POST',teamCommand,phone.token)).json(),team);
   assert.equal((await (await call('workspaces','GET',undefined,second.token)).json()).length,2);
   assert.equal((await (await call('workspaces','GET',undefined,other.token)).json()).length,1);
+  const roster = 'workspaces/' + team.id + '/roster';
+  const teamOffer = {action:'invite',email:'two@example.test',role:'player',position:'wing',season:'Winter'};
+  const offered = await (await call(roster,'POST',teamOffer,phone.token)).json();
+  assert.equal((await call('team-offers/'+offered.id+'/accept','POST',{},phone.token)).status,404);
+  assert.equal((await call('team-offers/'+offered.id+'/accept','POST',{},other.token)).status,200);
+  assert.equal((await (await call(roster,'GET',undefined,other.token)).json()).length,2);
+  const club = await (await call('workspaces','POST',{name:'Evening squad',operationId:randomUUID()},phone.token)).json();
+  const clubRoster = 'workspaces/' + club.id + '/roster';
+  const offer2 = await (await call(clubRoster,'POST',{...teamOffer,role:'coach'},phone.token)).json();
+  await call('team-offers/'+offer2.id+'/accept','POST',{},other.token);
+  const roles = await (await call('workspaces','GET',undefined,other.token)).json();
+  assert.equal(roles.find(space=>space.id===club.id).role,'coach');
+  assert.equal(roles.find(space=>space.id===team.id).role,'player');
+  assert.equal((await call(roster,'POST',{action:'transfer',memberId:other.accountId},phone.token)).status,200);
+  assert.equal((await call(roster,'POST',teamOffer,phone.token)).status,404);
+  assert.equal((await call('workspaces','POST',teamCommand,phone.token)).status,409);
+  assert.equal((await call(roster,'POST',{action:'remove',memberId:phone.accountId},other.token)).status,200);
+  assert.equal((await call(roster,'GET',undefined,phone.token)).status,404);
   const payload = JSON.parse(await readFile('contracts/fixtures/create-session.json'));
   const crossed = await call('sessions', 'POST', payload, other.token, {
     'X-Expected-Account': phone.accountId,

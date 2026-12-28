@@ -17,9 +17,9 @@ export async function createTeamWorkspace(pool, accountId, input) {
   try {
     await client.query('BEGIN');
     const result = await client.query(`
-      INSERT INTO team_workspaces VALUES($1,$2,$3,$4)
+      INSERT INTO team_workspaces(id,owner_id,name,operation_id,manager_id) VALUES($1,$2,$3,$4,$2)
       ON CONFLICT(owner_id,operation_id) DO UPDATE SET name=team_workspaces.name
-      WHERE team_workspaces.name=excluded.name RETURNING id,name`,
+      WHERE team_workspaces.name=excluded.name AND team_workspaces.manager_id=$2 RETURNING id,name`,
       [randomUUID(),accountId,name,input.operationId]);
     if (!result.rowCount) throw new RequestProblem('operation_conflict',409);
     const team = result.rows[0];

@@ -3,6 +3,7 @@ import { pipeline } from 'node:stream/promises';
 import { RequestProblem } from '../src/contracts.mjs';
 import { issueInvitation, claimInvitation } from './invitations.mjs';
 import { workspaces, createTeamWorkspace } from './workspaces.mjs';
+import { roster, offers, joinTeam, manageTeam } from './teams.mjs';
 import { readBody, readJson } from './http.mjs';
 import { createSession } from './sessions.mjs';
 import { requestCode, confirmCode, currentDevice, devices, revokeDevice } from './identity.mjs';
@@ -81,6 +82,12 @@ export function applicationApi({ pool, config, deliver, origin }) {
         throw new RequestProblem('operation_conflict', 409);
       }
       if (path === '/v1/me' && method === 'GET') return send(200, actor);
+      if (path === '/v1/team-offers' && method === 'GET') return send(200, await offers(pool,actor.email));
+      const offer = /^\/v1\/team-offers\/([^/]+)\/accept$/.exec(path);
+      if (offer && method === 'POST') return send(200, await joinTeam(pool,actor,offer[1]));
+      const team = /^\/v1\/workspaces\/([^/]+)\/roster$/.exec(path);
+      if (team && method === 'GET') return send(200, await roster(pool,actor,team[1]));
+      if (team && method === 'POST') return send(200, await manageTeam(pool,actor,team[1],await readJson(req)));
       if (path === '/v1/workspaces' && method === 'GET') return send(200, await workspaces(pool,owner));
       if (path === '/v1/workspaces' && method === 'POST') return send(200, await createTeamWorkspace(pool,owner,await readJson(req)));
       if (path === '/v1/invitations' && method === 'POST')

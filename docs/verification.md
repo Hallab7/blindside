@@ -11,6 +11,8 @@ Blindside's first milestone covers enrollment, recovery and a private recording 
 
 ## Outstanding acceptance checks
 
+The extended iPhone test denied camera access, granted private-storage consent and displayed the generated clip in the native Files picker. The run did not observe a completed upload. The next revision changed how the test selects the file on screen. GitHub could not allocate a macOS runner for either verification attempt on that revision. Apple file import, playback and the iPhone-to-iPad media handoff remain open. [Observed picker run](https://github.com/Hallab7/blindside/actions/runs/52296505306) · [Latest runner attempts](https://github.com/Hallab7/blindside/actions/runs/52306109649).
+
 Milestone 1 requires signed installations on a physical iPhone, iPad and Android handset. It also requires a trace in which iPhone creates the session, Android imports its original recording, iPad marks it, web renames it, and the phone reopens that revision and playhead. A second run starts on another device and checks an unrelated account. These checks are open.
 
 The development mail transport writes codes to the local private mailbox. Live email delivery and store distribution require separate validation. [Build and run instructions](development.md).

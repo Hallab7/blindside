@@ -42,7 +42,10 @@ export async function publishLesson(pool,storage,author,input) {
     (input.previousId && !validId(input.previousId)) || (input.teamReviewId && !validId(input.teamReviewId)) ||
     (input.mapId && !validId(input.mapId)) || (input.mapId && input.teamReviewId && !validId(input.reviewB)) ||
     (input.reviewB && (!input.teamReviewId || !input.mapId || input.reviewB===input.teamReviewId))) invalid();
+  if(input.options.some(option=>['skip','unsure'].includes(option.trim().toLowerCase())) || new Set(input.options.map(o=>o.trim().toLowerCase())).size!==input.options.length)invalid();
   if(input.criterion && !input.options.includes(input.criterion)) invalid();
+  if(input.criteria && (!Array.isArray(input.criteria) || input.criteria.length>input.options.length ||
+     input.criteria.some(option=>!input.options.includes(option)) || new Set(input.criteria).size!==input.criteria.length))invalid();
   async function replay(client) {
     const existing=await client.query('SELECT command=$3::jsonb AS same FROM lessons WHERE id=$1 AND author_id=$2',[input.id,author,input]);
     if(existing.rowCount && !existing.rows[0].same) conflict();
@@ -110,6 +113,7 @@ export async function publishLesson(pool,storage,author,input) {
     await client.query(`INSERT INTO lessons VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
       [input.id,family,version,author,input.sourceId,input.teamReviewId || null,second,input.mapId || null,input,
         input.question.trim(),JSON.stringify(input.options),input.outcome.trim(),approach,reveal,angleB,input.reviewB||null]);
+    await client.query('INSERT INTO assigned_history(player_id,lesson_id) SELECT account_id,lesson_id FROM lesson_audience WHERE lesson_id=$1 ON CONFLICT DO NOTHING',[input.id]);
     return {id:input.id};
   });
 }
@@ -133,6 +137,7 @@ export async function answerLesson(pool,actor,id,input) {
     ON CONFLICT(lesson_id,account_id) DO UPDATE SET id=lesson_attempts.id WHERE lesson_attempts.id=excluded.id AND lesson_attempts.command=excluded.command
     RETURNING id,rehearsal`,[actor,id,input.id,input]);
   if(!attempt.rowCount) conflict();
+  await pool.query('UPDATE assigned_history SET opened=true,committed=true WHERE player_id=$1 AND lesson_id=$2',[actor,id]);
   return attempt.rows[0];
 }
 export async function revealSkipped(pool,actor,id) {
@@ -143,13 +148,13 @@ export async function revealSkipped(pool,actor,id) {
 }
 export async function reflect(pool,actor,id,input) {
   if(!string(input?.text,2400)) invalid();
-  const detail=await lessonDetail(pool,actor,id);if(!detail.attemptId) missing();
+  const detail=await lessonDetail(pool,actor,id);if(!detail.outcome) missing();
   const result=await pool.query('UPDATE lesson_attempts SET reflection=$3 WHERE account_id=$1 AND lesson_id=$2 RETURNING id',[actor,id,input.text.trim()]);
   return result.rows[0];
 }
 export async function drawings(pool,actor,id,input) {
   const lesson=await lessonDetail(pool,actor,id);
-  if(!lesson.attemptId) missing();
+  if(!lesson.outcome) missing();
   if(input) {
     if(!validId(input.id)||!['A','B'].includes(input.angle)||(input.angle==='B'&&!lesson.paired)||
       !Number.isSafeInteger(input.timeMs)||input.timeMs<0||typeof input.note!=='string'||input.note.length>300||

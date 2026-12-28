@@ -11,6 +11,7 @@ import {lessonDetail} from './lessons.mjs';
 import {exportLesson} from './lesson-export.mjs';
 import {partSize,beginUpload,putPart,finishUpload,uploadStatus} from './uploads.mjs';
 import {probePath} from './media-inspection.mjs';
+import {transaction} from './transaction.mjs';
 const invalid=()=>{throw new RequestProblem('invalid_request',400);};
 const unavailable=()=>{throw new RequestProblem('unavailable',503);};
 
@@ -20,6 +21,11 @@ function binding(owner,provider){
   const value=entries[owner]?.[provider];
   if(!value || !process.env.SPRITES_TOKEN)unavailable();
   if(!/^https:\/\/api\.sprites\.dev\/v1\/gateway\/[a-zA-Z0-9._-]+$/.test(value.gateway))unavailable();
+  if(provider==='box' || provider==='boxUpload'){
+    for(const [principal,other] of Object.entries(entries)){
+      if(principal!==owner && ['box','boxUpload'].some(key=>other?.[key]?.gateway===value.gateway))unavailable();
+    }
+  }
   return value;
 }
 
@@ -59,13 +65,16 @@ async function remote(owner,settings,config){
 
 async function once(pool,owner,id,provider,key,work){
   if(!validId(id))invalid();
-  const inserted=await pool.query(`INSERT INTO partner_jobs(owner_id,id,provider,binding,state)
-    VALUES($1,$2,$3,$4,'submitted') ON CONFLICT DO NOTHING RETURNING id`,[owner,id,provider,key]);
-  if(!inserted.rowCount){
-    const row=(await pool.query('SELECT * FROM partner_jobs WHERE owner_id=$1 AND id=$2',[owner,id])).rows[0];
-    if(row.binding!==key || row.provider!==provider)throw new RequestProblem('operation_conflict',409);
-    return {state:row.state,result:row.result};
-  }
+  const existing=await transaction(pool,async db=>{
+    await db.query('SELECT id FROM accounts WHERE id=$1 FOR UPDATE',[owner]);
+    const prior=await db.query('SELECT * FROM partner_jobs WHERE owner_id=$1 AND (id=$2 OR (provider=$3 AND binding=$4)) ORDER BY (id=$2) DESC LIMIT 1',[owner,id,provider,key]);
+    if(prior.rowCount){
+      const row=prior.rows[0];if(row.binding!==key || row.provider!==provider)throw new RequestProblem('operation_conflict',409);
+      return {state:row.state,result:row.result};
+    }
+    await db.query("INSERT INTO partner_jobs(owner_id,id,provider,binding,state) VALUES($1,$2,$3,$4,'submitted')",[owner,id,provider,key]);return null;
+  });
+  if(existing)return existing;
   try{
     const result=await work();
     await pool.query("UPDATE partner_jobs SET state='ready',result=$3 WHERE owner_id=$1 AND id=$2",[owner,id,result]);

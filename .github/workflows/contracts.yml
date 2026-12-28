@@ -33,5 +33,6 @@ jobs:
       - name: Compile Swift and pass the same match through all codecs
         run: |
           swiftc --version
+          swiftc -frontend -parse clients/apple/App/*.swift
           swiftc clients/apple/*.swift tests/native/main.swift -o .local/contract-test/swift-roundtrip
           node scripts/check-native.mjs .local/contract-test/swift-roundtrip

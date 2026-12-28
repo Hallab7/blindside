@@ -66,11 +66,17 @@ export async function practiceHome(pool,actor) {
     FROM practice_cues WHERE player_id=$1 ORDER BY retired,due_at,id`,[actor])).rows;
   const logs=(await pool.query(`SELECT f.id,f.cue_id AS "cueId",f.status,f.note,f.session_id AS "sessionId",f.created_at AS "createdAt"
     FROM field_logs f JOIN practice_cues c ON c.id=f.cue_id WHERE c.player_id=$1 ORDER BY f.created_at DESC`,[actor])).rows;
-  const counts=(await pool.query(`SELECT count(*) FILTER(WHERE a.command->>'choice'=l.command->>'criterion')::int AS matching,
+  const counts=(await pool.query(`SELECT count(*) FILTER(WHERE a.command->>'choice'=l.command->>'criterion' OR l.command->'criteria' ? (a.command->>'choice'))::int AS matching,
     count(*)::int AS scored FROM lesson_attempts a JOIN lessons l ON l.id=a.lesson_id
     JOIN lesson_audience r ON r.lesson_id=l.id AND r.account_id=a.account_id
-    WHERE a.account_id=$1 AND NOT a.rehearsal AND l.command->>'criterion' IS NOT NULL AND a.command->>'choice' NOT IN ('Skip','Unsure')`,[actor])).rows[0];
-  return {cues,logs,counts,exercises};
+    WHERE a.account_id=$1 AND NOT a.rehearsal AND (l.command->>'criterion' IS NOT NULL OR jsonb_array_length(l.command->'criteria')>0) AND a.command->>'choice' NOT IN ('Skip','Unsure')`,[actor])).rows[0];
+  const history=(await pool.query(`SELECT count(*)::int AS assigned,count(*) FILTER(WHERE h.opened)::int AS started,count(*) FILTER(WHERE h.committed)::int AS committed,
+    count(*) FILTER(WHERE h.reviewed)::int AS reviewed,count(*) FILTER(WHERE r.account_id IS NULL)::int AS withdrawn,
+    count(*) FILTER(WHERE r.account_id IS NOT NULL AND a.command->>'choice'='Skip')::int AS skipped,
+    count(*) FILTER(WHERE r.account_id IS NOT NULL AND a.command->>'choice'='Unsure')::int AS unsure,
+    count(*) FILTER(WHERE r.account_id IS NOT NULL AND a.rehearsal)::int AS rehearsals FROM assigned_history h LEFT JOIN lesson_audience r ON r.lesson_id=h.lesson_id AND r.account_id=h.player_id
+    LEFT JOIN lesson_attempts a ON a.lesson_id=h.lesson_id AND a.account_id=h.player_id WHERE h.player_id=$1`,[actor])).rows[0];
+  return {cues,logs,counts,exercises,history:{...history,fieldAttempts:logs.filter(l=>l.status==='tried').length}};
 }
 
 export async function updatePractice(pool,actor,input) {

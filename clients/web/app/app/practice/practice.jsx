@@ -23,7 +23,7 @@ export default function Practice({home,sessions,lessons}) {
         <button disabled={busy} onClick={()=>change({action:'retire',id:c.id})}>Retire cue</button></>}
       <ul>{home.logs.filter(log=>log.cueId===c.id).map(log=><li key={log.id}>{log.status} · {log.note}
         {log.sessionId && <a href={'/app/sessions/'+log.sessionId}> Open match</a>}</li>)}</ul></article>)}
-    <h2>Decision history</h2><p>{home.counts.scored?home.counts.matching+' of '+home.counts.scored+' scored responses matched the coach’s criterion.':'No scored first responses yet.'}</p>
+    <h2>Decision history</h2><dl className="history-counts">{Object.entries(home.history).map(([key,value])=><div key={key}><dt>{key==='fieldAttempts'?'Tried on the pitch':key}</dt><dd>{value}</dd></div>)}</dl><p>{home.counts.scored?home.counts.matching+' of '+home.counts.scored+' scored responses matched the coach’s rubric.':'No scored first responses yet.'}</p>
     </section><section className="card stack"><h2>New practice cue</h2>
       <form onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);change({action:'cue',id:crypto.randomUUID(),
         situation,exercise,instruction:d.get('instruction'),lessonId:d.get('lesson')||null,dueAt:new Date(d.get('due')).toISOString(),minutes:Number(d.get('minutes')),reps:Number(d.get('reps'))});}}>

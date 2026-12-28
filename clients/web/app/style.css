@@ -339,6 +339,10 @@ button {
   background: #e5edd7;
   border-radius: 6px;
 }
+.history-counts { display: grid; grid-template-columns: repeat(auto-fit,minmax(105px,1fr)); gap: 12px; }
+.history-counts div { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.history-counts dt { text-transform: capitalize; }
+.history-counts dd { font-size: 1.5rem; font-weight: 650; margin: 0; }
 .guide-page { max-width: 760px; padding-block: 56px; }
 .guide-page section { margin-block: 36px; }
 .guide-page h2 { font-size: 1.5rem; }

@@ -169,8 +169,14 @@ export function applicationApi({ pool, config, deliver, origin }) {
       if(path==='/v1/lessons' && method==='POST') return send(200,await publishLesson(pool,config.storage,owner,await readJson(req)));
       const lesson=/^\/v1\/lessons\/([^/]+)(?:\/(approach|reveal|opposite|answer|reflection|drawings)(\.mp4)?)?$/.exec(path);
       if(lesson?.[3] && !['approach','reveal','opposite'].includes(lesson[2]))throw new RequestProblem('unavailable',404);
-      if(lesson && !lesson[2] && method==='GET') return send(200,await lessonDetail(pool,owner,lesson[1]));
-      if(lesson && ['approach','reveal','opposite'].includes(lesson[2]) && ['GET','HEAD'].includes(method)) return await serveClip(req,res,await lessonMovie(pool,owner,lesson[1],lesson[2]));
+      if(lesson && !lesson[2] && method==='GET'){
+        const detail=await lessonDetail(pool,owner,lesson[1]);await pool.query('UPDATE assigned_history SET opened=true WHERE player_id=$1 AND lesson_id=$2',[owner,lesson[1]]);return send(200,detail);
+      }
+      if(lesson && ['approach','reveal','opposite'].includes(lesson[2]) && ['GET','HEAD'].includes(method)){
+        const film=await lessonMovie(pool,owner,lesson[1],lesson[2]);
+        if(method==='GET' && lesson[2]!=='approach')await pool.query('UPDATE assigned_history SET reviewed=true WHERE player_id=$1 AND lesson_id=$2',[owner,lesson[1]]);
+        return await serveClip(req,res,film);
+      }
       if(lesson?.[2]==='answer' && method==='POST') return send(200,await answerLesson(pool,owner,lesson[1],await readJson(req)));
       if(lesson?.[2]==='reflection' && method==='POST') return send(200,await reflect(pool,owner,lesson[1],await readJson(req)));
       if(lesson?.[2]==='drawings' && ['GET','POST'].includes(method)) return send(200,await drawings(pool,owner,lesson[1],method==='POST'?await readJson(req):null));

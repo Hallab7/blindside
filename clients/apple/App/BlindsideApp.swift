@@ -80,6 +80,7 @@ struct NotebookView: View {
         VStack(alignment: .leading, spacing: 18) {
             Text(store.email).foregroundStyle(.secondary)
             NavigationLink("Decisions and field practice") { TrainingView(store:store) }
+            NavigationLink("Teams and invitations") { TeamNotebook(store:store) }
             NavigationLink("Schedule and inbox") { TrainingSchedule(store:store) }
             NavigationLink("Offline rehearsals") { OfflinePractice(store:store) }
             if width == .regular { Button("Open another notebook window") { openWindow(id:"notebook") } }

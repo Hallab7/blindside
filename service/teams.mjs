@@ -9,7 +9,7 @@ function invalid() { throw new RequestProblem('invalid_request', 400); }
 export async function roster(pool, actor, teamId) {
   if (!validId(teamId)) unavailable();
   const result = await pool.query(`
-    SELECT m.account_id AS id, a.email, m.role, m.position, m.season
+    SELECT m.account_id AS id, a.email, m.role, m.position, m.season, m.squad, m.groups
     FROM team_memberships m JOIN accounts a ON a.id=m.account_id
     WHERE m.workspace_id=$1 AND EXISTS (
       SELECT 1 FROM team_memberships WHERE workspace_id=$1 AND account_id=$2)
@@ -67,7 +67,19 @@ export async function manageTeam(pool, actor, teamId, input) {
         [randomUUID(),teamId,email,role,position.trim(),season.trim()]);
       return result.rows[0];
     }
-    if (!validId(input?.memberId) || input.memberId===actor.accountId) invalid();
+    if (!validId(input?.memberId)) invalid();
+    if (input.action === 'labels') {
+      const {position, season, squad, groups} = input;
+      if (![position, season, squad].every(value => typeof value === 'string' && value.length <= 80) ||
+          !Array.isArray(groups) || groups.length > 20 ||
+          !groups.every(group => typeof group === 'string' && group.trim() && group.length <= 80)) invalid();
+      const result = await client.query(`UPDATE team_memberships SET position=$3, season=$4, squad=$5, groups=$6
+        WHERE workspace_id=$1 AND account_id=$2 RETURNING account_id`,
+        [teamId,input.memberId,position.trim(),season.trim(),squad.trim(),[...new Set(groups.map(group => group.trim()))]]);
+      if (!result.rowCount) unavailable();
+      return {teamId};
+    }
+    if (input.memberId===actor.accountId) invalid();
     const member = await client.query('SELECT account_id FROM team_memberships WHERE workspace_id=$1 AND account_id=$2',[teamId,input.memberId]);
     if (!member.rowCount) unavailable();
     if (input.action === 'remove') {

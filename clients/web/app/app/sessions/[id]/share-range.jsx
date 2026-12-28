@@ -4,12 +4,13 @@ import { useEffect, useState, useRef } from 'react';
 export default function ShareRange({session,teams,owner}) {
   const [team,setTeam]=useState(teams[0]?.id ?? '');
   const [roster,setRoster]=useState([]);
+  const [selected,setSelected]=useState([]);
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
   const pending=useRef(null);
   useEffect(()=>{
     let active=true;
-    setRoster([]);
+    setRoster([]);setSelected([]);
     if (team) fetch('/v1/workspaces/'+team+'/roster').then(async response=>{
       if (!response.ok) throw new Error();
       const list=await response.json();
@@ -40,7 +41,16 @@ export default function ShareRange({session,teams,owner}) {
   return <details><summary>Share a permitted range with teammates</summary><form className="card stack" onSubmit={share}>
     <label>Review title<input name="title" required maxLength={160} /></label>
     <label>Team<select value={team} onChange={event=>setTeam(event.target.value)}>{teams.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-    <fieldset><legend>Named recipients</legend>{roster.map(person=><label key={person.id}><input type="checkbox" name="recipient" value={person.id}/>{person.email}</label>)}</fieldset>
+    <fieldset><legend>Named recipients</legend>
+      <label>Start from a roster group<select value="" onChange={event=>{
+        const [field,value]=JSON.parse(event.target.value);
+        setSelected(roster.filter(person=>field==='groups'?person.groups.includes(value):person[field]===value).map(person=>person.id));
+      }}><option value="" disabled>Choose a group</option>
+      {['role','squad','position','season','groups'].map(field=><optgroup key={field} label={field}>
+        {[...new Set(roster.flatMap(person=>person[field]||[]))].filter(Boolean).sort().map(value=><option key={value} value={JSON.stringify([field,value])}>{value}</option>)}
+      </optgroup>)}</select></label>
+      {roster.map(person=><label key={person.id}><input type="checkbox" name="recipient" value={person.id} checked={selected.includes(person.id)}
+        onChange={event=>setSelected(old=>event.target.checked?[...old,person.id]:old.filter(id=>id!==person.id))}/>{person.email}</label>)}</fieldset>
     <label>Owned recording<select name="source">{session.sources.filter(item=>item.origin!=='contributor').map((item,i)=><option key={item.id} value={item.id}>Recording {i+1}</option>)}</select></label>
     <label>From (seconds)<input name="from" type="number" min="0" step=".001" defaultValue="0" required /></label>
     <label>To (seconds)<input name="to" type="number" min=".001" step=".001" required /></label>

@@ -47,6 +47,16 @@ export default function Teams({ actor, teams, offers }) {
       {teams.map(space=><option key={space.id} value={space.id}>{space.name}</option>)}</select></label>
       <h2>{team.name}</h2><ul className="list">{members.map(person=><li key={person.id}>
         <strong>{person.email}</strong><p>{[person.role,person.position,person.season].filter(Boolean).join(' · ')}</p>
+        {person.squad && <p>Squad · {person.squad}</p>}
+        {person.groups.length>0 && <p>Groups · {person.groups.join(', ')}</p>}
+        {manager && <details><summary>Edit roster labels</summary><form className="stack" onSubmit={event=>{
+          event.preventDefault();
+          const fields=Object.fromEntries(new FormData(event.currentTarget));
+          submit(rosterPath,{...fields,action:'labels',memberId:person.id,groups:fields.groups.split(',').map(g=>g.trim()).filter(Boolean)},'Roster labels updated.');
+        }}>
+          {['squad','position','season','groups'].map(key=><label key={key}>{key==='groups'?'Groups, separated by commas':key[0].toUpperCase()+key.slice(1)}
+            <input name={key} maxLength={key==='groups'?1600:80} defaultValue={key==='groups'?person.groups.join(', '):person[key]}/></label>)}
+          <button disabled={busy}>Save roster labels</button></form></details>}
         {manager && person.id!==actor.accountId && <div className="row">
           <button disabled={busy} onClick={()=>submit(rosterPath,{action:'remove',memberId:person.id},'Member removed.')}>Remove member</button>
           <button disabled={busy} onClick={()=>{if(window.confirm('Transfer management to '+person.email+'?')) submit(rosterPath,{action:'transfer',memberId:person.id},'',true);}}>Transfer management</button>

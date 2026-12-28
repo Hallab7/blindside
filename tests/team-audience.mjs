@@ -60,6 +60,13 @@ export async function exerciseAudience({pool,call,host,team,source,terms}) {
   await assert.rejects(lessonDetail(pool,player,pairedId),{status:404});
   assert.equal((await lessonDetail(pool,player,lessonId)).question,publish.question);
   await join(members[6]);
+  const rosterPath='workspaces/'+team+'/roster';
+  for(const memberId of members.slice(-2)){
+    const labels={action:'labels',memberId,season:'Winter',squad:'Reserves',position:'Forward',groups:['Attack']};
+    assert.equal((await call(rosterPath,'POST',labels,host.token)).status,200);
+  }
+  const roster=await (await call(rosterPath,'GET',undefined,host.token)).json();
+  assert.deepEqual(roster.filter(person=>person.groups.includes('Attack')).map(person=>person.id).sort(),members.slice(-2).sort());
   assert.equal((await availableReviews(pool,members[6])).length,0);
   await assert.rejects(reviewMovie(pool,members[6],review.id),{status:404});
   await pool.query('DELETE FROM team_memberships WHERE workspace_id=$1 AND account_id=$2',[team,members[0]]);

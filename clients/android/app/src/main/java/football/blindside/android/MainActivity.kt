@@ -63,6 +63,7 @@ private fun NotebookScreen(store: Notebook) {
         } else if(training) { NativeTraining(store){training=false} } else if (record == null) {
             OutlinedButton(onClick={training=true}){Text("Decisions and field practice")}
             Text(store.email)
+            TeamRoster(store)
             var switcher by remember { mutableStateOf(false) }
             var creatingTeam by remember { mutableStateOf(false) }
             var teamName by remember { mutableStateOf("") }

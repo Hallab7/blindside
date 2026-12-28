@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 @main
 struct BlindsideApp: App {
+    @UIApplicationDelegateAdaptor(NativePush.self) private var nativePush
     var body: some Scene {
         WindowGroup(id:"notebook") { NotebookView() }
     }

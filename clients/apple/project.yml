@@ -37,6 +37,8 @@ targetTemplates:
           BLINDSIDE_ENV: verification
         Pilot:
           BLINDSIDE_ENV: pilot
+          CODE_SIGN_ENTITLEMENTS: Push.entitlements
+          BLINDSIDE_APNS_ENVIRONMENT: production
         Reviewer:
           BLINDSIDE_ENV: reviewer
 targets:

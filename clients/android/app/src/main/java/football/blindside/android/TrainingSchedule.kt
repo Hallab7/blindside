@@ -65,6 +65,7 @@ fun NativeSchedule(store:Notebook){
         store.write("timer",JSONObject().put("id",UUID.randomUUID().toString()).put("action",action).put("revision",timer?.getInt("revision")?:0)
             .put("seconds",interval.toIntOrNull()?:60).put("confirm",action=="takeover"));revision++
     }}
+    RemoteReminders(store)
     Text("Training calendar",style=MaterialTheme.typography.headlineSmall)
     home?.optJSONArray("sessions")?.objects()?.forEach{Text(it.getString("label")+" · "+it.getString("local")+" "+it.getString("zone"))}
     OutlinedTextField(title,{title=it},label={Text("Session name")})

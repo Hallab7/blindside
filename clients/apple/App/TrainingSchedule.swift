@@ -68,6 +68,7 @@ struct TrainingSchedule: View {
                     else{UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers:[timerKey])}
                 }
             }
+            Section { RemoteReminders(store:store) }
             Section("Inbox"){
                 ForEach(calendar?.events ?? [],id:\.key){e in
                     VStack(alignment:.leading){Text(e.label);HStack{

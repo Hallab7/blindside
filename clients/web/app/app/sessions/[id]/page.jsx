@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { privateRead } from '../../../../lib/private-api';
 import Editor from './editor';
+import Alignment from './alignment';
 import MatchControls from './match-controls';
 import ShareRange from './share-range';
 import Contributions from '../../contributions/contributions';
@@ -9,6 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function SessionPage({ params }) {
   const { id } = await params;
   const [session,spaces,actor] = await Promise.all([privateRead('sessions/'+encodeURIComponent(id)),privateRead('workspaces'),privateRead('me')]);
+  const timeline=await privateRead('sessions/'+encodeURIComponent(id)+'/timeline');
   return (
     <main id="main" className="workspace shell">
       <Link className="back" href="/app">
@@ -17,7 +19,8 @@ export default async function SessionPage({ params }) {
       <h1>{session.draft.title}</h1>
       <p className="lede">{session.draft.schedule.localDate} · Private session</p>
       <Editor session={session} />
-      <MatchControls sessionId={id} owner={actor.accountId} initial={await privateRead('sessions/'+encodeURIComponent(id)+'/timeline')} />
+      <MatchControls sessionId={id} owner={actor.accountId} initial={timeline} />
+      <Alignment session={session} periods={timeline.periods} history={await privateRead('sessions/'+encodeURIComponent(id)+'/alignments')} />
       <ShareRange owner={actor.accountId} session={session} teams={spaces.filter(s=>s.kind==='team' && s.role!=='player')} />
       <Contributions host initial={await privateRead('sessions/'+encodeURIComponent(id)+'/contributions')} />
     </main>

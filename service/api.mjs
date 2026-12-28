@@ -9,6 +9,7 @@ import { readBody, readJson } from './http.mjs';
 import { availableReviews, publishTeamReview, reviewMovie, withdrawReview } from './team-reviews.mjs';
 import { createSession } from './sessions.mjs';
 import { matchTimeline, changeTimeline } from './match.mjs';
+import { mapsFor,saveAlignment,audioProposal } from './alignments.mjs';
 import { enqueueReview, reviewAsset } from './review-media.mjs';
 import { beginUpload, uploadStatus, putPart, finishUpload, partSize } from './uploads.mjs';
 import { requestCode, confirmCode, currentDevice, devices, revokeDevice } from './identity.mjs';
@@ -88,6 +89,10 @@ export function applicationApi({ pool, config, deliver, origin }) {
         throw new RequestProblem('operation_conflict', 409);
       }
       if (path === '/v1/me' && method === 'GET') return send(200, actor);
+      const alignment=/^\/v1\/sessions\/([^/]+)\/(alignments|audio-proposal)$/.exec(path);
+      if(alignment?.[2]==='alignments' && method==='GET') return send(200,await mapsFor(pool,owner,alignment[1]));
+      if(alignment?.[2]==='alignments' && method==='POST') return send(200,await saveAlignment(pool,owner,alignment[1],await readJson(req)));
+      if(alignment?.[2]==='audio-proposal' && method==='POST') return send(200,await audioProposal(pool,config.storage,owner,alignment[1],await readJson(req)));
       if (path==='/v1/review-jobs' && method==='POST') return send(200,await enqueueReview(pool,owner,(await readJson(req)).sourceId));
       const reviewJob=/^\/v1\/review-jobs\/([^/]+)(?:\/(360\.mp4|720\.mp4|frames\.txt))?$/.exec(path);
       if(reviewJob && method==='GET'){

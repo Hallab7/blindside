@@ -67,9 +67,9 @@ export async function processNextReview(pool,storage) {
     }
     const frames=await indexFrames(input,join(folder,'frames.txt'));
     if(media.bytes) await rm(input);
-    const done=await pool.query(`UPDATE review_jobs j SET state='ready',version=$2,frame_count=$3,time_base=$4,lease_until=NULL
+    const done=await pool.query(`UPDATE review_jobs j SET state='ready',version=$2,frame_count=$3,time_base=$4,duration_ms=$5,lease_until=NULL
       WHERE id=$1 AND lease=$2 AND EXISTS(SELECT 1 FROM notebook_sources s WHERE s.id=j.source_id AND s.owner_id=j.owner_id::text)`,
-      [job.id,lease,frames,metadata.timeBase]);
+      [job.id,lease,frames,metadata.timeBase,metadata.durationMs]);
     keep=done.rowCount===1;
     if(!keep) throw new RequestProblem('unavailable',404);
   }catch(error) {

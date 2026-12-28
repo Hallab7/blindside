@@ -9,6 +9,7 @@ import { readBody, readJson } from './http.mjs';
 import {practiceHome,updatePractice,assignmentStatus,respondAssignment,feedback} from './practice.mjs';
 import {preparation,changePreparation} from './preparation.mjs';
 import {boxPart,boxWrite,transcribe,availablePartners} from './partners.mjs';
+import {checkpoint,rehearsalPack,syncReflection} from './continuity.mjs';
 import {exportLesson} from './lesson-export.mjs';
 import { availableReviews, publishTeamReview, reviewMovie, withdrawReview } from './team-reviews.mjs';
 import { createSession } from './sessions.mjs';
@@ -94,6 +95,10 @@ export function applicationApi({ pool, config, deliver, origin }) {
         throw new RequestProblem('operation_conflict', 409);
       }
       if (path === '/v1/me' && method === 'GET') return send(200, actor);
+      const continuity=/^\/v1\/lessons\/([^/]+)\/(pack|checkpoint|sync-reflection)$/.exec(path);
+      if(continuity?.[2]==='pack' && method==='GET')return send(200,await rehearsalPack(pool,owner,continuity[1]));
+      if(continuity?.[2]==='checkpoint' && ['GET','POST'].includes(method))return send(200,await checkpoint(pool,owner,continuity[1],method==='POST'?await readJson(req):null));
+      if(continuity?.[2]==='sync-reflection' && method==='POST')return send(200,await syncReflection(pool,owner,continuity[1],await readJson(req)));
       if(path==='/v1/partners' && method==='GET') return send(200,availablePartners(owner));
       if(path==='/v1/partners/box/import' && method==='POST') return send(200,await boxPart(pool,config.storage,owner,await readJson(req)));
       if(path==='/v1/partners/box/export' && method==='POST') return send(200,await boxWrite(pool,owner,await readJson(req)));

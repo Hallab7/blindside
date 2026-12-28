@@ -25,6 +25,16 @@ export async function exerciseDecision({call,source,phone,other}) {
   await call(root+'/drawings','POST',stroke,phone.token);
   const layers=await (await call(root+'/drawings','GET',undefined,phone.token)).json();
   assert.deepEqual(layers[0].points,stroke.points);
+  const pack=await (await call(root+'/pack','GET',undefined,phone.token)).json();
+  assert.equal(pack.owner,phone.accountId);assert.ok(pack.approach.length>100);
+  assert.equal((await call(root+'/pack','GET',undefined,other.token)).status,404);
+  const sync={operationId:randomUUID(),original:pack.reflection,edited:'New offline reflection'};
+  assert.equal((await call(root+'/sync-reflection','POST',sync,phone.token)).status,200);
+  assert.equal((await call(root+'/sync-reflection','POST',sync,phone.token)).status,200);
+  assert.equal((await call(root+'/sync-reflection','POST',{...sync,operationId:randomUUID()},phone.token)).status,409);
+  const checkpoint={operationId:randomUUID(),phase:'reveal',positionMs:250,revision:0};
+  assert.equal((await call(root+'/checkpoint','POST',checkpoint,phone.token)).status,200);
+  assert.equal((await call(root+'/checkpoint','POST',{...checkpoint,operationId:randomUUID()},phone.token)).status,409);
   const archive=await call(root+'/export','GET',undefined,phone.token);
   assert.equal(archive.status,200);
   const files=unzipSync(new Uint8Array(await archive.arrayBuffer()));

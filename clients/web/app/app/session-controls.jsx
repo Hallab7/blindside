@@ -11,7 +11,7 @@ export function DeviceList({ devices, current }) {
       });
       if (!response.ok) throw new Error();
       if (here) {
-        try { localStorage.setItem('blindside.identity-change', crypto.randomUUID()); } catch {}
+        try { localStorage.removeItem('blindside.offline-owner'); localStorage.setItem('blindside.identity-change', crypto.randomUUID()); } catch {}
         window.location.replace('/login');
       } else window.location.reload();
     } catch {

@@ -27,7 +27,7 @@ export default function Login({ localMail, destination }) {
         );
       const value = await response.json();
       if (challenge) {
-        try { localStorage.setItem('blindside.identity-change', crypto.randomUUID()); } catch {}
+        try { localStorage.setItem('blindside.offline-owner',value.accountId); localStorage.setItem('blindside.identity-change', crypto.randomUUID()); } catch {}
         window.location.replace(destination);
       } else setChallenge(value.challengeId);
     } catch (error) {

@@ -38,9 +38,8 @@ export default function Invitation() {
   return (
 <div className="stack">
       {id && !accepted && (
-        <button className="primary" disabled={busy} onClick={claim}>
-          Accept invitation
-        </button>
+        <div className="row"><button className="primary" disabled={busy} onClick={claim}>Accept invitation</button>
+          <button disabled={busy} onClick={async()=>{setBusy(true);try{const r=await fetch('/v1/invitations/'+id+'/decline',{method:'POST'});if(!r.ok)throw new Error();sessionStorage.removeItem('blindside.pending-invitation');setId('');setMessage('Invitation declined.');}catch{setMessage('Could not decline the invitation.');}finally{setBusy(false);}}}>Decline invitation</button></div>
       )}
       {!id && <p>Open the invitation link from the organizer.</p>}
       {message && <p role="status">{message}</p>}

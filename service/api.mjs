@@ -11,6 +11,7 @@ import {preparation,changePreparation} from './preparation.mjs';
 import {boxPart,boxWrite,transcribe,availablePartners} from './partners.mjs';
 import {checkpoint,rehearsalPack,syncReflection} from './continuity.mjs';
 import {timer,scheduleHome,saveSchedule,inboxAction} from './schedule.mjs';
+import {fileReport} from './support.mjs';
 import {exportLesson} from './lesson-export.mjs';
 import { availableReviews, publishTeamReview, reviewMovie, withdrawReview } from './team-reviews.mjs';
 import { createSession } from './sessions.mjs';
@@ -88,6 +89,12 @@ export function applicationApi({ pool, config, deliver, origin }) {
         if (input.client === 'native') return send(200, device);
         res.setHeader('Set-Cookie', sessionCookie(device.token, 30 * 86400));
         return send(200, { accountId: device.accountId, deviceId: device.deviceId });
+      }
+      if(path==='/v1/support' && method==='POST')return send(201,await fileReport(pool,await readJson(req)));
+      const decline=/^\/v1\/invitations\/([^/]+)\/decline$/.exec(path);
+      if(decline && method==='POST'){
+        if(/^[a-f0-9-]{36}$/i.test(decline[1]))await pool.query('UPDATE session_invitations SET cancelled=true WHERE id::text=$1 AND claimed_by IS NULL',[decline[1]]);
+        return send(200,{received:true});
       }
       const actor = await currentDevice(pool, presentedToken(req, cookie));
       if (!actor) throw new RequestProblem('unauthenticated', 401);

@@ -339,6 +339,12 @@ button {
   background: #e5edd7;
   border-radius: 6px;
 }
+.guide-page { max-width: 760px; padding-block: 56px; }
+.guide-page section { margin-block: 36px; }
+.guide-page h2 { font-size: 1.5rem; }
+.guide-page .row { margin-top: 32px; }
+.site-footer { border-top: 1px solid var(--line); padding-block: 28px; }
+.site-footer nav { display: flex; flex-wrap: wrap; }
 .back {
   display: inline-block;
   margin-bottom: 20px;

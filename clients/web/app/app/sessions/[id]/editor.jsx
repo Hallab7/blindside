@@ -13,6 +13,22 @@ export default function Editor({ session }) {
   const uploadId = useRef(null);
   const editId = useRef(null);
   const video = useRef(null);
+  const [frames,setFrames]=useState([]);
+  function transport(e){
+    const player=video.current;
+    if(!player || e.altKey || e.ctrlKey || e.metaKey || !Number.isFinite(player.duration))return;
+    if(e.key===' '){e.preventDefault();if(player.paused)player.play().catch(()=>{});else player.pause();}
+    if(e.key.toLowerCase()==='m'){e.preventDefault();if(!busy)mark();}
+    if(e.key==='Escape'){player.pause();player.blur();}
+    if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();player.pause();const dir=e.key==='ArrowRight'?1:-1;
+    let target=player.currentTime+dir;
+    if(!e.shiftKey && frames.length){let lo=0,hi=frames.length;const boundary=player.currentTime+dir*.000001;
+      while(lo<hi){const mid=(lo+hi)>>1;if(frames[mid]<boundary)lo=mid+1;else hi=mid;}
+      target=frames[Math.max(0,Math.min(frames.length-1,dir>0?lo:lo-1))];
+    }
+    player.currentTime=Math.max(0,Math.min(player.duration,target));
+  }
   const noteCommand = useRef(null);
   const notes = session.draft.playbackNotes ?? [];
   function mark() {
@@ -68,11 +84,11 @@ export default function Editor({ session }) {
     <div className="workspace-grid">
       <section className="stack">
         <h2>Footage</h2>
-        {source && <ReviewQuality key={source} source={source} />}
+        {source && <ReviewQuality key={source} source={source} onFrames={setFrames} />}
         {source ? (
           <>
             <video
-              ref={video}
+              ref={video} tabIndex={0} onKeyDown={transport} aria-describedby="transport-help"
               key={source}
               className="session-film"
               controls
@@ -85,6 +101,7 @@ export default function Editor({ session }) {
                 if (last) video.current.currentTime = last.playbackUs / 1000000;
               }}
             />
+            <details id="transport-help"><summary>Keyboard playback</summary><p>Focus the recording. Space plays or pauses, M marks the moment and Escape pauses. Arrows seek one second. With a prepared frame index, arrows step through source frames and Shift + arrow seeks one second.</p></details>
             <button className="secondary" disabled={busy} onClick={mark}>
               Mark this moment
             </button>
@@ -109,7 +126,7 @@ export default function Editor({ session }) {
             {session.sources.length > 1 && (
               <label>
                 Recording
-                <select value={source} onChange={(e) => setSource(e.target.value)}>
+                <select value={source} onChange={(e) => {setFrames([]);setSource(e.target.value);}}>
                   {session.sources.map((item, i) => (
                     <option key={item.id} value={item.id}>
                       Recording {i + 1}

@@ -16,6 +16,11 @@ const page = await context.newPage();
 const output = resolve('.local/browser-evidence');
 await mkdir(output, { recursive: true });
 try {
+  for(const path of ['how-it-works','coaches','download','privacy','terms','accessibility','support']){
+    await page.goto('/'+path);assert.equal(await page.locator('main h1').count(),1);
+  }
+  await page.getByLabel('What happened?').fill('Synthetic nonmember withdrawal exercise');
+  await page.getByRole('button',{name:'Send request'}).click();await page.getByRole('heading',{name:'Request received'}).waitFor();
   await page.goto('/');
   await page.getByRole('heading', { name: 'What would you play?' }).waitFor();
   await page.screenshot({ path: join(output, 'home-desktop.png'), fullPage: true });

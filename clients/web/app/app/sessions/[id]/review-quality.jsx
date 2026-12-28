@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 
-export default function ReviewQuality({source}) {
+export default function ReviewQuality({source,onFrames}) {
   const [job,setJob]=useState(null);
   const [quality,setQuality]=useState('360.mp4');
   const [error,setError]=useState('');
@@ -17,6 +17,14 @@ export default function ReviewQuality({source}) {
     },1500);
     return ()=>{active=false;clearInterval(timer);};
   },[job?.id,job?.state]);
+  useEffect(()=>{
+    if(job?.state!=='ready')return;
+    let active=true;
+    (async()=>{const r=await fetch('/v1/review-jobs/'+job.id+'/frames.txt');if(!r.ok)return;
+      const [n,d]=job.timeBase.split('/').map(Number);const frames=(await r.text()).trim().split(/\s+/).map(v=>Number(v)*n/d);
+      if(active && frames.length && frames.every(Number.isFinite))onFrames(frames.map(t=>t-frames[0]));
+    })().catch(()=>{});return ()=>{active=false;};
+  },[job?.state,job?.id,onFrames]);
   async function prepare(){
     setError('');
     try {

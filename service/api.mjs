@@ -6,6 +6,7 @@ import { workspaces, createTeamWorkspace } from './workspaces.mjs';
 import { roster, offers, joinTeam, manageTeam } from './teams.mjs';
 import { cameraList, cameraAction, cameraUpload, cameraPreview } from './contributions.mjs';
 import { readBody, readJson } from './http.mjs';
+import {practiceHome,updatePractice,assignmentStatus,respondAssignment,feedback} from './practice.mjs';
 import {exportLesson} from './lesson-export.mjs';
 import { availableReviews, publishTeamReview, reviewMovie, withdrawReview } from './team-reviews.mjs';
 import { createSession } from './sessions.mjs';
@@ -91,6 +92,13 @@ export function applicationApi({ pool, config, deliver, origin }) {
         throw new RequestProblem('operation_conflict', 409);
       }
       if (path === '/v1/me' && method === 'GET') return send(200, actor);
+      if(path==='/v1/practice' && method==='GET')return send(200,await practiceHome(pool,owner));
+      if(path==='/v1/practice' && method==='POST')return send(200,await updatePractice(pool,owner,await readJson(req)));
+      const assignment=/^\/v1\/lessons\/([^/]+)\/assignment$/.exec(path);
+      if(assignment && method==='GET')return send(200,await assignmentStatus(pool,owner,assignment[1]));
+      if(assignment && method==='POST')return send(200,await respondAssignment(pool,owner,assignment[1],await readJson(req)));
+      const thread=/^\/v1\/lessons\/([^/]+)\/feedback\/([^/]+)$/.exec(path);
+      if(thread && ['GET','POST'].includes(method))return send(200,await feedback(pool,owner,thread[1],thread[2],method==='POST'?await readJson(req):null));
       const ownedReviews=/^\/v1\/sessions\/([^/]+)\/team-reviews$/.exec(path);
       if(ownedReviews && method==='GET') return send(200,(await pool.query(`SELECT r.id,r.title,r.source_id AS "sourceId" FROM team_reviews r
         JOIN session_sources s ON s.id=r.source_id WHERE s.session_id=$1 AND r.owner_id=$2 AND NOT r.withdrawn AND r.expires_at>now()`,[ownedReviews[1],owner])).rows);

@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import ffprobe from '@ffprobe-installer/ffprobe';
 import { RequestProblem } from '../src/contracts.mjs';
 
-export const probePath=process.env.BLINDSIDE_FFPROBE || ffprobe.path;
+export const probePath = process.env.BLINDSIDE_FFPROBE || (process.platform === 'win32' ? ffprobe.path : 'ffprobe');
 const run=promisify(execFile);
 export async function inspectMovie(path) {
   let details;

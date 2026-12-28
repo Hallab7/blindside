@@ -38,6 +38,7 @@ export async function publishLesson(pool,storage,author,input) {
     input.startMs<0 || input.startMs>=input.cutMs || input.cutMs>=input.endMs || input.endMs-input.startMs>90000 ||
     (input.previousId && !validId(input.previousId)) || (input.teamReviewId && !validId(input.teamReviewId)) ||
     (input.mapId && (!validId(input.mapId)||input.teamReviewId))) invalid();
+  if(input.criterion && !input.options.includes(input.criterion)) invalid();
   async function replay(client) {
     const existing=await client.query('SELECT command=$3::jsonb AS same FROM lessons WHERE id=$1 AND author_id=$2',[input.id,author,input]);
     if(existing.rowCount && !existing.rows[0].same) conflict();

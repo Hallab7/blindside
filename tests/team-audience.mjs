@@ -23,6 +23,23 @@ export async function exerciseAudience({pool,call,host,team,source,terms}) {
     assert.equal((await availableReviews(pool,id))[0].id,review.id);
     assert.ok((await reviewMovie(pool,id,review.id)).bytes.length>0);
   }
+  const lessonId=randomUUID(), player=members[1];
+  const publish={id:lessonId,sourceId:source,teamReviewId:review.id,question:'Which lane?',options:['Left','Right'],
+    criterion:'Left',outcome:'Play continued left.',startMs:0,cutMs:800,endMs:1600,reviewedPrompt:true};
+  assert.equal((await call('lessons','POST',publish,host.token)).status,200);
+  const {respondAssignment,assignmentStatus,feedback,practiceHome}=await import('../service/practice.mjs');
+  const {answerLesson}=await import('../service/lessons.mjs');
+  await respondAssignment(pool,player,lessonId,{status:'accepted',share:true});
+  await assert.rejects(feedback(pool,host.accountId,lessonId,player),{status:404});
+  await answerLesson(pool,player,lessonId,{id:randomUUID(),choice:'Left',confidence:3,reason:'Open lane'});
+  const message={action:'reply',id:randomUUID(),timeMs:500,body:'Look at the support run.'};
+  assert.equal((await feedback(pool,host.accountId,lessonId,player,message))[0].body,message.body);
+  await feedback(pool,player,lessonId,player,{action:'resolve',id:message.id});
+  assert.equal((await feedback(pool,player,lessonId,player))[0].resolved,true);
+  await respondAssignment(pool,player,lessonId,{status:'accepted',share:false});
+  assert.equal((await assignmentStatus(pool,host.accountId,lessonId)).find(row=>row.id===player).response,null);
+  await assert.rejects(feedback(pool,host.accountId,lessonId,player),{status:404});
+  assert.equal((await practiceHome(pool,player)).counts.scored,0); // Full review already played as rehearsal.
   await join(members[6]);
   assert.equal((await availableReviews(pool,members[6])).length,0);
   await assert.rejects(reviewMovie(pool,members[6],review.id),{status:404});

@@ -8,7 +8,7 @@ export default function Author({session,maps,reviews,versions}) {
   async function save(event) {
     event.preventDefault();const d=new FormData(event.currentTarget);
     const input={sourceId:d.get('source'),teamReviewId:d.get('review')||null,mapId:d.get('map')||null,previousId:d.get('previous')||null,
-      question:d.get('question'),options:d.get('options').split('\n').map(s=>s.trim()).filter(Boolean),outcome:d.get('outcome'),
+      question:d.get('question'),criterion:d.get('criterion')||null,options:d.get('options').split('\n').map(s=>s.trim()).filter(Boolean),outcome:d.get('outcome'),
       startMs:Math.round(Number(d.get('start'))*1000),cutMs:Math.round(Number(d.get('cut'))*1000),endMs:Math.round(Number(d.get('end'))*1000),reviewedPrompt:d.has('neutral')};
     const key=JSON.stringify(input);if(pending.current?.key!==key)pending.current={key,id:crypto.randomUUID()};
     setBusy(true);
@@ -27,6 +27,7 @@ export default function Author({session,maps,reviews,versions}) {
     {[['start','Approach starts'],['cut','Reveal starts'],['end','Reveal ends']].map(([name,label])=><label key={name}>{label} (seconds)<input name={name} type="number" min="0" step=".001" required /></label>)}
     <label>Decision question<input name="question" maxLength={240} required/></label>
     <label>Neutral choices, one per line<textarea name="options" rows="4" required /></label>
+    <label>Optional coach criterion (one exact choice)<input name="criterion" maxLength={100}/></label>
     <label>What happened next?<textarea name="outcome" rows="3" maxLength={1500} required/></label>
     <label><input type="checkbox" name="neutral" required /> I checked the approach and choices for outcome clues.</label>
     <button className="primary" disabled={busy}>{busy?'Preparing decision…':'Publish decision'}</button><p role="status">{message}</p></form></details>;

@@ -38,21 +38,6 @@ targetTemplates:
         Reviewer:
           BLINDSIDE_ENV: reviewer
 targets:
-  TrainingFiles:
-    type: application
-    platform: iOS
-    sources:
-      - UITestFiles
-      - path: ../web/public/training-pass.mp4
-        buildPhase: resources
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: football.blindside.verification.files
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_FILE: FixtureInfo.plist
-        INFOPLIST_KEY_CFBundleDisplayName: Training files
-        SWIFT_VERSION: "5.0"
-        TARGETED_DEVICE_FAMILY: "1,2"
   PhoneJourney:
     type: bundle.ui-testing
     platform: iOS
@@ -92,10 +77,6 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: football.blindside.pad.$(BLINDSIDE_ENV)
         TARGETED_DEVICE_FAMILY: "2"
 schemes:
-  TrainingFiles:
-    build:
-      targets:
-        TrainingFiles: all
   BlindsidePhone:
     build:
       targets:

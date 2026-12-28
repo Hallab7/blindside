@@ -71,24 +71,46 @@ final class NotebookJourney: XCTestCase {
     }
 
     private func pickTrainingFile(_ app: XCUIApplication, location: String) throws {
-        func entry(_ prefix: String) -> XCUIElement {
-            app.descendants(matching:.any).matching(NSPredicate(format:"label BEGINSWITH[c] %@",prefix)).firstMatch
-        }
-        let file = entry("Sunday training")
-        if !file.waitForExistence(timeout: 3) {
-            if !entry("Training files").exists && !entry(location).exists {
-                let browse = app.buttons["Browse"]
-                if browse.exists { browse.tap() }
-                else if app.tabBars.buttons["Browse"].exists { app.tabBars.buttons["Browse"].tap() }
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
+        var roots = [app, springboard]
+        if files.state == .runningForeground { roots.append(files) }
+        func entry(_ label: String) -> XCUIElement? {
+            let predicate = NSPredicate(format: "label BEGINSWITH[c] %@", label)
+            for root in roots {
+                let matches = root.descendants(matching: .any).matching(predicate)
+                if let element = matches.allElementsBoundByIndex.first(where: { $0.isHittable }) {
+                    return element
+                }
             }
-            if !entry("Training files").exists && entry(location).waitForExistence(timeout: 5) { entry(location).tap() }
-            if entry("Training files").waitForExistence(timeout: 8) { entry("Training files").tap() }
+            return nil
         }
-        let available = app.buttons.allElementsBoundByIndex.map(\.label).filter {
-            !$0.contains("@") && $0.count < 55
+
+        // The app's Imports folder is visible in Files. The test must choose the actual MP4 in the picker.
+        var visited = Set<String>()
+        let deadline = Date().addingTimeInterval(70)
+        while Date() < deadline {
+            if let file = entry("Sunday training") {
+                file.tap()
+                if app.buttons["Open"].waitForExistence(timeout: 2) { app.buttons["Open"].tap() }
+                return
+            }
+            for label in ["Imports", "Blindside", location, "Browse", "Show Sidebar"] where !visited.contains(label) {
+                if let candidate = entry(label), candidate.elementType != .navigationBar &&
+                    candidate.elementType != .window && candidate.elementType != .application {
+                    // A title on the underlying notebook is also named Blindside.
+                    if label == "Blindside" && candidate.elementType == .staticText &&
+                        app.buttons["Import from Files"].isHittable { continue }
+                    visited.insert(label)
+                    candidate.tap()
+                    break
+                }
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         }
-        XCTAssertTrue(file.waitForExistence(timeout: 10), "Files picker buttons: " + available.joined(separator: ", "))
-        file.tap()
-        if app.buttons["Open"].waitForExistence(timeout: 2) { app.buttons["Open"].tap() }
+        let screenshot = FileManager.default.temporaryDirectory.appendingPathComponent("picker-screen.png")
+        try XCUIScreen.main.screenshot().pngRepresentation.write(to: screenshot)
+        XCTFail("Files did not expose the generated recording. Captured the picker and visited " +
+            visited.sorted().joined(separator: ", "))
     }
 }

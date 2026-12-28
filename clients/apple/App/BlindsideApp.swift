@@ -17,6 +17,11 @@ struct NotebookView: View {
     @State private var choosingFile = false
     @Environment(\.horizontalSizeClass) private var width
 
+    private var importsDirectory: URL? {
+        let folder = URL.documentsDirectory.appending(path: "Imports", directoryHint: .isDirectory)
+        return FileManager.default.fileExists(atPath: folder.path) ? folder : nil
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -44,8 +49,12 @@ struct NotebookView: View {
             .onAppear { if store.grant != nil { store.perform { try await store.refresh() } } }
             .onChange(of: store.selected?.id) { _,_ in consent = false }
             .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.movie, .mpeg4Movie, UTType(filenameExtension: "webm") ?? .movie]) { result in
-                if case .success(let url) = result { store.perform { try await store.upload(url) } }
+                switch result {
+                case .success(let url): store.perform { try await store.upload(url) }
+                case .failure(let error): store.message = error.localizedDescription
+                }
             }
+            .fileDialogDefaultDirectory(importsDirectory)
         }
         .tint(Color(red: 0.12, green: 0.31, blue: 0.23))
     }

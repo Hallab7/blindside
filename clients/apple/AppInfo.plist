@@ -4,6 +4,10 @@
 <dict>
     <key>BlindsideServiceURL</key>
     <string>$(BLINDSIDE_API_URL)</string>
+    <key>UIFileSharingEnabled</key>
+    <true/>
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <true/>
     <key>NSAppTransportSecurity</key>
     <dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict>

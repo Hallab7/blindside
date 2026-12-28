@@ -1,5 +1,6 @@
 import XCTest
 import UIKit
+import Vision
 
 final class NotebookJourney: XCTestCase {
     func testCreateRecoverAndReopen() throws {
@@ -71,46 +72,47 @@ final class NotebookJourney: XCTestCase {
     }
 
     private func pickTrainingFile(_ app: XCUIApplication, location: String) throws {
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
-        var roots = [app, springboard]
-        if files.state == .runningForeground { roots.append(files) }
-        func entry(_ label: String) -> XCUIElement? {
-            let predicate = NSPredicate(format: "label BEGINSWITH[c] %@", label)
-            for root in roots {
-                let matches = root.descendants(matching: .any).matching(predicate)
-                if let element = matches.allElementsBoundByIndex.first(where: { $0.isHittable }) {
-                    return element
-                }
-            }
-            return nil
-        }
-
-        // The app's Imports folder is visible in Files. The test must choose the actual MP4 in the picker.
-        var visited = Set<String>()
-        let deadline = Date().addingTimeInterval(70)
+        let screenshotURL = FileManager.default.temporaryDirectory.appendingPathComponent("picker-screen.png")
+        var opened = Set<String>()
+        var attemptedImport = false
+        var lastLabels: [String] = []
+        let deadline = Date().addingTimeInterval(90)
         while Date() < deadline {
-            if let file = entry("Sunday training") {
-                file.tap()
+            let screen = XCUIScreen.main.screenshot()
+            try screen.pngRepresentation.write(to: screenshotURL, options: .atomic)
+            let recognition = VNRecognizeTextRequest()
+            recognition.recognitionLevel = .accurate
+            try VNImageRequestHandler(data: screen.pngRepresentation, options: [:]).perform([recognition])
+            let words = (recognition.results ?? []).compactMap { observation -> (String, CGRect)? in
+                guard let candidate = observation.topCandidates(1).first else { return nil }
+                return (candidate.string, observation.boundingBox)
+            }
+            lastLabels = words.map { $0.0 }.filter { !$0.contains("@") }
+            func tapVisible(_ prefix: String) -> Bool {
+                guard let match = words.first(where: {
+                    $0.0.lowercased().hasPrefix(prefix.lowercased())
+                }) else { return false }
+                let box = match.1
+                app.coordinate(withNormalizedOffset: CGVector(dx: box.midX, dy: 1 - box.midY)).tap()
+                return true
+            }
+            if tapVisible("Sunday training") {
                 if app.buttons["Open"].waitForExistence(timeout: 2) { app.buttons["Open"].tap() }
                 return
             }
-            for label in ["Imports", "Blindside", location, "Browse", "Show Sidebar"] where !visited.contains(label) {
-                if let candidate = entry(label), candidate.elementType != .navigationBar &&
-                    candidate.elementType != .window && candidate.elementType != .application {
-                    // A title on the underlying notebook is also named Blindside.
-                    if label == "Blindside" && candidate.elementType == .staticText &&
-                        app.buttons["Import from Files"].isHittable { continue }
-                    visited.insert(label)
-                    candidate.tap()
-                    break
+            // The system picker may render in a separate process. Read its visible controls even when
+            // the hosting application exposes only the notebook underneath to accessibility queries.
+            let notebookIsVisible = lastLabels.contains("Check camera access")
+            if notebookIsVisible && !attemptedImport {
+                attemptedImport = true
+                _ = tapVisible("Import from Files")
+            } else if !notebookIsVisible {
+                for label in ["Imports", "Blindside", location, "Browse", "Show Sidebar"] where !opened.contains(label) {
+                    if tapVisible(label) { opened.insert(label); break }
                 }
             }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
         }
-        let screenshot = FileManager.default.temporaryDirectory.appendingPathComponent("picker-screen.png")
-        try XCUIScreen.main.screenshot().pngRepresentation.write(to: screenshot)
-        XCTFail("Files did not expose the generated recording. Captured the picker and visited " +
-            visited.sorted().joined(separator: ", "))
+        XCTFail("Files did not show the generated recording. Visible labels: " + lastLabels.joined(separator: ", "))
     }
 }

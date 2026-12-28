@@ -10,6 +10,8 @@ Blindside is designed for players who can borrow a teammate’s phone, film a tr
 
 The local notebook supports sign-in, device recovery, private sessions, short clip imports and timestamp notes. PostgreSQL persists the session history. The roadmap below describes the intended training experience. See [local development](docs/development.md) to run the web application, build the native clients and exercise the checks.
 
+The [Milestone 1 verification record](docs/verification.md) identifies which journeys passed on the web, Android emulator and Apple simulators, and which hardware checks are still open.
+
 ## What a week looks like
 
 | When | What happens |

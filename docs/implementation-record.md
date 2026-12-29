@@ -35,3 +35,11 @@ The local implementation now covers work in all sixteen milestones. Each row ide
 The public site uses black opening sections, white reading surfaces, violet actions and locally served Inter Tight. On the development homepage, the selected match recording plays inline. The notebook uses a collapsible desktop rail and a keyboard-accessible drawer on small screens. Sign-in, invitations, the reviewer exercise and the offline reader share the dark palette. The native clients use platform typography and controls with matching notebook colors.
 
 The local review covered widths from 320 to 1440 pixels, playing the selected recording, keyboard tab selection, drawer focus restoration, the collapsed rail, sign-in and offline rehearsal. Chromium and Firefox completed the player journey. The eleven-page accessibility scan reported zero automated violations. The Android verification build compiled. Physical device installation remains deferred.
+
+## Guided notebook session
+
+After a recording is attached, the browser editor offers a decision marker and source-frame stepping. The stamped frame index becomes available before the preview copies finish rendering. Short clips prepare automatically. Larger recordings have an explicit preparation control.
+
+A saved marker opens a personal question builder with the recording and cut already selected. After rehearsal, the player can save a reflection and take a cue into field practice with the decision preselected. The notebook derives its next action from permitted recordings, markers, answers, reflections and linked cues. Completed work drops out of the reminder. The homepage offers the guest decision before full replay.
+
+The browser regression walks a phone-width window through upload, frame stepping in both directions, leaving and resuming each stage, and saving a linked cue. [Guided session check](../tests/browser/guided-session.mjs)

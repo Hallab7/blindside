@@ -1,10 +1,17 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import PrivateFilm from '../../private-film';
 
-export default function Author({ session, maps, reviews, versions }) {
+export default function Author({ session, maps, reviews, versions, marked }) {
   const [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false);
+  const [duration, setDuration] = useState(null);
+  const preview = useRef(null);
   const pending = useRef(null);
+  useEffect(() => {
+    if (Number.isFinite(preview.current?.duration)) setDuration(Math.floor(preview.current.duration * 1000));
+  }, [marked?.id]);
   if (!session.sources.length) return null;
   async function save(event) {
     event.preventDefault();
@@ -52,6 +59,116 @@ export default function Author({ session, maps, reviews, versions }) {
     } finally {
       setBusy(false);
     }
+  }
+  if (marked) {
+    const cutMs = Math.round(marked.playbackUs / 1000);
+    const source = session.sources.find((s) => s.id === marked.sourceId);
+    const valid = duration !== null && cutMs > 0 && cutMs < duration;
+    const cut = cutMs / 1000;
+    return (
+      <section id="decision-builder" className="guided-author card stack">
+        <header>
+          <p className="meta">Personal rehearsal · Decision point {cut.toFixed(3)} s</p>
+          <h2>Write the question</h2>
+          <p>
+            Ask what the player would do before the outcome. Give at least two different actions to choose
+            from.
+          </p>
+        </header>
+        <form onSubmit={save}>
+          <input type="hidden" name="source" value={source.id} />
+          <input type="hidden" name="criterion" value="" />
+          <input type="hidden" name="cut" value={cut} />
+          <label>
+            Decision question
+            <input
+              name="question"
+              maxLength={240}
+              required
+              placeholder="What would you do as the ball arrives?"
+            />
+          </label>
+          <label>
+            Neutral choices, one per line
+            <textarea name="options" rows={3} required />
+          </label>
+          <label>
+            What happened next?
+            <textarea name="outcome" maxLength={1500} required />
+          </label>
+          <details>
+            <summary>Preview the clip range</summary>
+            <PrivateFilm
+              ref={preview}
+              controls
+              playsInline
+              preload="metadata"
+              className="session-film"
+              aria-label="Original recording for author rehearsal"
+              onLoadedMetadata={(e) => {
+                const v = e.currentTarget;
+                if (Number.isFinite(v.duration)) {
+                  setDuration(Math.floor(v.duration * 1000));
+                  v.currentTime = cut;
+                }
+              }}
+              src={
+                '/v1/sources/' +
+                source.id +
+                '/recording.' +
+                (source.contentType === 'video/webm' ? 'webm' : 'mp4')
+              }
+            />
+          </details>
+          {valid && (
+            <div className="range-fields">
+              <label>
+                Approach starts (seconds)
+                <input
+                  name="start"
+                  type="number"
+                  min={0}
+                  max={(cutMs - 1) / 1000}
+                  step=".001"
+                  defaultValue={Math.max(0, cutMs - 4000) / 1000}
+                  required
+                />
+              </label>
+              <label>
+                Reveal ends (seconds)
+                <input
+                  name="end"
+                  type="number"
+                  min={(cutMs + 1) / 1000}
+                  max={duration / 1000}
+                  step=".001"
+                  defaultValue={Math.min(duration, cutMs + 4000) / 1000}
+                  required
+                />
+              </label>
+            </div>
+          )}
+          <p className="meta">
+            {duration === null
+              ? 'Reading clip duration…'
+              : valid
+                ? 'The reveal starts at your marked decision point.'
+                : 'Mark a point with footage on both sides to create the approach and reveal.'}{' '}
+            <Link href={'/app/sessions/' + session.id + '?source=' + source.id + '#decision-point'}>
+              Choose another point
+            </Link>
+          </p>
+          <label className="check">
+            <input type="checkbox" name="neutral" required />I checked the approach and choices for outcome
+            clues.
+          </label>
+          <button className="primary" disabled={busy || !valid}>
+            {busy ? 'Preparing decision…' : 'Publish and rehearse'}
+          </button>
+          {message && <p role="alert">{message}</p>}
+        </form>
+      </section>
+    );
   }
   return (
     <details>
@@ -116,8 +233,8 @@ export default function Author({ session, maps, reviews, versions }) {
           </select>
         </label>
         <p>
-          Enter seconds on the selected recording. For a team review, use seconds within the shared clip.
-          The approach ends immediately before the cut.
+          Enter seconds on the selected recording. For a team review, use seconds within the shared clip. The
+          approach ends immediately before the cut.
         </p>
         {[
           ['start', 'Approach starts'],
@@ -150,8 +267,8 @@ export default function Author({ session, maps, reviews, versions }) {
           <textarea name="outcome" rows="3" maxLength={1500} required />
         </label>
         <label>
-          <input type="checkbox" name="neutral" required /> I checked the approach and choices for
-          outcome clues.
+          <input type="checkbox" name="neutral" required /> I checked the approach and choices for outcome
+          clues.
         </label>
         <button className="primary" disabled={busy}>
           {busy ? 'Preparing decision…' : 'Publish decision'}

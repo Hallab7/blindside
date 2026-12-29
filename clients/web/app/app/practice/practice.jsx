@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 
-export default function Practice({ home, sessions, lessons }) {
+export default function Practice({ home, sessions, lessons, initialLesson }) {
   const [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false),
     [situation, setSituation] = useState('solo');
@@ -111,7 +111,7 @@ export default function Practice({ home, sessions, lessons }) {
             : 'No scored first responses yet.'}
         </p>
       </section>
-      <section className="card stack">
+      <section className="card stack" id="new-cue">
         <h2>New practice cue</h2>
         <form
           onSubmit={(e) => {
@@ -159,7 +159,7 @@ export default function Practice({ home, sessions, lessons }) {
           </label>
           <label>
             Related decision
-            <select name="lesson">
+            <select name="lesson" defaultValue={initialLesson || ""}>
               <option value="">Independent field practice</option>
               {lessons.map((l) => (
                 <option key={l.id} value={l.id}>

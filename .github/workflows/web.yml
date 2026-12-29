@@ -42,4 +42,5 @@ jobs:
           for engine in chromium firefox webkit; do
             BLINDSIDE_BROWSER="$engine" node tests/browser/week-one.mjs
           done
+          node tests/browser/guided-session.mjs
           node tests/browser/release-quality.mjs

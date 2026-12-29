@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ChevronRight, Film, Plus, Video } from 'lucide-react';
+import { ArrowRight, ChevronRight, Film, Plus, Video } from 'lucide-react';
 import { privateRead } from '../../lib/private-api';
 import { CreateForm, DeviceList } from './session-controls';
 import { ProjectFilm } from '../project-film';
@@ -7,7 +7,23 @@ import { ProjectFilm } from '../project-film';
 export const dynamic = 'force-dynamic';
 export default async function SessionsPage() {
   const actor = await privateRead('me');
-  const [sessions, devices] = await Promise.all([privateRead('sessions'), privateRead('devices')]);
+  const [sessions, devices, task] = await Promise.all([
+    privateRead('sessions'),
+    privateRead('devices'),
+    privateRead('notebook/next-task'),
+  ]);
+  const sessionPage = task && '/app/sessions/' + task.id;
+  const studioPage = task && '/app/studio/' + task.id;
+  const next =
+    task &&
+    {
+      upload: ['Add footage', sessionPage + '#recordings'],
+      mark: ['Mark a decision point', sessionPage + '?source=' + task.source + '#decision-point'],
+      write: ['Write the question', sessionPage + '?moment=' + task.moment + '#decision-builder'],
+      answer: ['Open the decision', studioPage],
+      reflect: ['Add your reflection', studioPage + '#reflection'],
+      cue: ['Save a training cue', '/app/practice?lesson=' + task.id + '#new-cue'],
+    }[task.action];
   return (
     <main id="main" className="workspace shell sessions-home">
       <header className="sessions-heading">
@@ -20,6 +36,17 @@ export default async function SessionsPage() {
           New session
         </a>
       </header>
+      {next && (
+        <section className="continue-task">
+          <div>
+            <p>Continue training</p>
+            <h2>{task.title}</h2>
+          </div>
+          <Link className="primary" href={next[1]}>
+            {next[0]} <ArrowRight size={16} />
+          </Link>
+        </section>
+      )}
       <div className="workspace-grid">
         <section className="stack">
           <div className="library-heading">

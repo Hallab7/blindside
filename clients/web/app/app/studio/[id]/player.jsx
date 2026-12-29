@@ -1,9 +1,11 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import PrivateFilm from '../../private-film';
 import DrawingHistory from './drawing-history';
 
-export default function Player({ lesson, initial, checkpoint, apiBase = '/v1' }) {
+export default function Player({ lesson, initial, checkpoint, apiBase = '/v1', notebook = false }) {
+  const [reflected,setReflected] = useState(Boolean(lesson.reflection?.trim()));
   const [resume, setResume] = useState(checkpoint);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -282,11 +284,10 @@ export default function Player({ lesson, initial, checkpoint, apiBase = '/v1' })
             <p>{lesson.response.reason}</p>
             <h2>What happened</h2>
             <p>{lesson.outcome}</p>
-            <form
+            <form id="reflection"
               onSubmit={(e) => {
                 e.preventDefault();
-                write('reflection', { text: new FormData(e.currentTarget).get('text') }, () =>
-                  setMessage('Reflection saved.'),
+                write('reflection', { text: new FormData(e.currentTarget).get('text') }, () => {setReflected(true);setMessage('Reflection saved.');},
                 );
               }}
             >
@@ -296,6 +297,7 @@ export default function Player({ lesson, initial, checkpoint, apiBase = '/v1' })
               </label>
               <button disabled={busy || !ready}>Save reflection</button>
             </form>
+            {reflected && notebook && <Link className="primary" href={'/app/practice?lesson='+lesson.id+'#new-cue'}>Take a cue to training</Link>}
             {lesson.author && (
               <>
                 <a href={root + '/export'} download>

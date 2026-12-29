@@ -71,7 +71,7 @@ async function indexFrames(input, output) {
 export async function processNextReview(pool, storage) {
   const lease = randomUUID();
   const result = await pool.query(
-    `UPDATE review_jobs SET state='running',lease=$1,lease_until=now()+interval '10 minutes'
+    `UPDATE review_jobs SET state='running',version=NULL,frame_count=NULL,time_base=NULL,lease=$1,lease_until=now()+interval '10 minutes'
     WHERE id=(SELECT id FROM review_jobs WHERE state='queued' OR (state='running' AND lease_until<now())
       ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id,source_id,owner_id`,
     [lease],
@@ -97,6 +97,14 @@ export async function processNextReview(pool, storage) {
     const input = media.path || join(folder, 'permitted.mp4');
     if (media.bytes) await writeFile(input, media.bytes, { mode: 0o600 });
     const metadata = await inspectMovie(input);
+    // Make source-accurate stepping available while the viewing copies render.
+    const frames = await indexFrames(input, join(folder, 'frames.txt'));
+    const indexed = await pool.query(
+      `UPDATE review_jobs j SET version=$2,frame_count=$3,time_base=$4,duration_ms=$5
+       WHERE id=$1 AND lease=$2 AND EXISTS(SELECT 1 FROM notebook_sources s WHERE s.id=j.source_id AND s.owner_id=j.owner_id::text)`,
+      [job.id,lease,frames,metadata.timeBase,metadata.durationMs],
+    );
+    if (!indexed.rowCount) throw new RequestProblem('unavailable',404);
     for (const height of [360, 720]) {
       await run(
         process.env.BLINDSIDE_FFMPEG || 'ffmpeg',
@@ -134,7 +142,6 @@ export async function processNextReview(pool, storage) {
         { windowsHide: true, timeout: 3 * 3600000, maxBuffer: 1024 * 1024 },
       );
     }
-    const frames = await indexFrames(input, join(folder, 'frames.txt'));
     if (media.bytes) await rm(input);
     const done = await pool.query(
       `UPDATE review_jobs j SET state='ready',version=$2,frame_count=$3,time_base=$4,duration_ms=$5,lease_until=NULL
@@ -167,7 +174,8 @@ export async function reviewAsset(pool, storage, owner, id, file) {
   if (!result.rowCount) missing();
   const info = result.rows[0];
   if (!file) return info;
-  if (info.state !== 'ready' || !['360.mp4', '720.mp4', 'frames.txt'].includes(file)) missing();
+  const runningIndex = file === 'frames.txt' && info.state === 'running' && info.version;
+  if ((!runningIndex && info.state !== 'ready') || !['360.mp4', '720.mp4', 'frames.txt'].includes(file)) missing();
   const path = join(storage, 'review-media', id, info.version, file);
   return {
     path,

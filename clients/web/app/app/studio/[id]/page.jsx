@@ -14,7 +14,9 @@ export default async function LessonPage({ params }) {
     <main id="main" className="workspace shell stack">
       <Link href="/app/studio">← Decision studio</Link>
       <h1>{lesson.question}</h1>
+      <p className="muted">{lesson.outcome ? "Review the outcome and save a reflection. Then choose a cue to take to training." : lesson.author ? "Rehearse your decision. Commit to a choice, then replay the outcome." : "Watch the approach and commit to your first choice."}</p>
       <Player
+        notebook
         lesson={lesson}
         initial={layers}
         checkpoint={await privateRead('lessons/' + id + '/checkpoint')}

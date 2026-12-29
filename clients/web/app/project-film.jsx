@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { ArrowRight, Clapperboard, Play } from 'lucide-react';
+import ShowcasePlayer from './showcase-player';
 import PrivateFilm from './app/private-film';
 
 // This optional selection lives in the local service environment. Media and
@@ -18,39 +18,7 @@ export async function ShowcaseFilm() {
   if (response.status === 404) return null;
   if (!response.ok) throw new Error('Training footage is unavailable.');
   const { durationMs, hasExercise } = await response.json();
-  return (
-    <figure className="film showcase">
-      <div className="film-head">
-        <span>
-          <Clapperboard size={16} /> Match film
-        </span>
-        <span className="film-runtime">{Math.round(durationMs / 1000)} sec</span>
-      </div>
-      <video
-        controls
-        playsInline
-        preload="none"
-        width="1280"
-        height="720"
-        poster="/v1/showcase/poster.jpg"
-        src="/v1/showcase/movie.mp4"
-        aria-label="Featured match footage"
-      />
-      <figcaption>
-        {hasExercise ? (
-          <Link href="/trial">
-            <span className="exercise-icon">
-              <Play size={16} fill="currentColor" />
-            </span>
-            <span>Try the decision exercise</span>
-            <ArrowRight size={18} />
-          </Link>
-        ) : (
-          'Match replay'
-        )}
-      </figcaption>
-    </figure>
-  );
+  return <ShowcasePlayer durationMs={durationMs} hasExercise={hasExercise}/>;
 }
 
 export async function ProjectFilm() {

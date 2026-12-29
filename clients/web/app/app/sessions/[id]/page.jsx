@@ -10,7 +10,7 @@ import ShareRange from './share-range';
 import Contributions from '../../contributions/contributions';
 
 export const dynamic = 'force-dynamic';
-export default async function SessionPage({ params }) {
+export default async function SessionPage({ params, searchParams }) {
   const { id } = await params;
   const privateRead = readForPage('/app/sessions/' + id);
   const [session, spaces, actor] = await Promise.all([
@@ -18,6 +18,9 @@ export default async function SessionPage({ params }) {
     privateRead('workspaces'),
     privateRead('me'),
   ]);
+  const { moment, source } = await searchParams;
+  const marked = session.draft.playbackNotes?.find((n) => n.id === moment);
+  const selectedSource = session.sources.find((s) => s.id === (marked?.sourceId ?? source))?.id;
   const timeline = await privateRead('sessions/' + encodeURIComponent(id) + '/timeline');
   const maps = await privateRead('sessions/' + encodeURIComponent(id) + '/alignments');
   const [versions, reviews] = await Promise.all([
@@ -38,7 +41,7 @@ export default async function SessionPage({ params }) {
         <a href="#sharing">Sharing</a>
       </nav>
       <section id="recordings">
-        <Editor session={session} />
+        <Editor key={selectedSource} session={session} initialSource={selectedSource} />
       </section>
       <section id="timeline" className="session-group">
         <MatchControls sessionId={id} owner={actor.accountId} initial={timeline} />
@@ -46,7 +49,14 @@ export default async function SessionPage({ params }) {
       </section>
       <section id="decisions" className="session-group">
         <h2>Decision tools</h2>
-        <Author session={session} maps={maps} versions={versions.filter((v) => v.author)} reviews={reviews} />
+        <Author
+          key={marked?.id ?? 'full'}
+          marked={marked}
+          session={session}
+          maps={maps}
+          versions={versions.filter((v) => v.author)}
+          reviews={reviews}
+        />
         <PartnerActions access={await privateRead('partners')} session={id} />
       </section>
       <section id="sharing" className="session-group">

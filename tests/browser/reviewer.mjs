@@ -8,7 +8,12 @@ const baseURL='http://127.0.0.1:'+config.port;
 const browser=await chromium.launch(),context=await browser.newContext({baseURL});
 try {
   const page=await context.newPage();
-  await page.goto('/trial');
+  if(config.profile==='development'){
+    await page.goto('/');
+    const film=page.getByLabel('Featured match footage');
+    assert.equal(await film.evaluate(v=>v.paused && v.currentTime===0),true);
+    await page.getByRole('link',{name:'Try the decision',exact:true}).click();
+  } else await page.goto('/trial');
   await page.getByRole('button',{name:'Start exercise'}).click();
   await page.getByRole('radio').first().waitFor();
   const {lesson}=await (await page.request.get(base+'/trial')).json();

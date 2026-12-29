@@ -26,6 +26,7 @@ import { enqueueReview, reviewAsset } from './review-media.mjs';
 import { showcaseAsset } from './project-showcase.mjs';
 import { beginUpload, uploadStatus, putPart, finishUpload, partSize } from './uploads.mjs';
 import { requestCode, confirmCode, currentDevice, devices, revokeDevice } from './identity.mjs';
+import { nextNotebookTask } from './next-task.mjs';
 import { listSessions, getSession, editSession, attachClip, privateClip } from './workspace.mjs';
 
 function presentedToken(req, name) {
@@ -256,6 +257,7 @@ export function applicationApi({ pool, config, deliver, origin }) {
         await revokeDevice(pool, owner, path.slice('/v1/devices/'.length));
         return send(200, { revoked: true });
       }
+      if (path === '/v1/notebook/next-task' && method === 'GET') return send(200, await nextNotebookTask(pool, owner));
       if (path === '/v1/sessions' && method === 'GET') return send(200, await listSessions(pool, owner));
       if (path === '/v1/sessions' && method === 'POST') {
         const result = await createSession(pool, owner, await readJson(req));

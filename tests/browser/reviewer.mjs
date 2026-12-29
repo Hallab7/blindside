@@ -9,7 +9,7 @@ const browser=await chromium.launch(),context=await browser.newContext({baseURL}
 try {
   const page=await context.newPage();
   await page.goto('/trial');
-  await page.getByRole('button',{name:'Start reviewer exercise'}).click();
+  await page.getByRole('button',{name:'Start exercise'}).click();
   await page.getByRole('radio').first().waitFor();
   const {lesson}=await (await page.request.get(base+'/trial')).json();
   const root=base+'/lessons/'+lesson;
@@ -22,7 +22,7 @@ try {
   assert.equal(await page.getByRole('button',{name:'Switch angle'}).count(),0);
   assert.equal((await page.request.get(root+'/opposite')).status(),404);
   const first=await (await page.request.get(base+'/me')).json();
-  await page.getByRole('button',{name:'Reset reviewer exercise'}).click();
+  await page.getByRole('button',{name:'Reset exercise'}).click();
   await page.getByRole('button',{name:'Commit first response'}).waitFor();
   assert.notEqual((await (await page.request.get(base+'/me')).json()).accountId,first.accountId);
   assert.equal((await page.request.get(root+'/reveal')).status(),404);

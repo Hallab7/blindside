@@ -50,7 +50,7 @@ export default function Player({ lesson, initial, checkpoint, apiBase = '/v1' })
         <button disabled={busy} onClick={() => write('pass', {}, () => location.reload())}>
           Show me anyway · rehearsal
         </button>
-        <p role="status">{message}</p>
+        {message && <p role="status">{message}</p>}
       </section>
     );
   const phase = lesson.attemptId ? (angle === 'A' ? 'reveal' : 'opposite') : 'approach';
@@ -62,16 +62,14 @@ export default function Player({ lesson, initial, checkpoint, apiBase = '/v1' })
     ];
   }
   return (
-    <div className="workspace-grid">
+    <div className="workspace-grid player-grid">
       <section className="stack">
-        <p>
-          {lesson.attemptId ? 'Reveal' : lesson.author ? 'Author rehearsal · approach' : 'Approach'} ·
-          version {lesson.version}
-        </p>
-        <div style={{ position: 'relative', lineHeight: 0 }}>
+        <div className="phase-line"><strong>{lesson.attemptId ? 'Replay the outcome' : lesson.author ? 'Author rehearsal' : 'Watch the approach'}</strong><span>Version {lesson.version}</span></div>
+        <div className="decision-video" style={{ position: 'relative', lineHeight: 0 }}>
           <PrivateFilm
             key={phase}
             ref={video}
+            aria-label={lesson.attemptId ? "Outcome footage" : "Approach footage"}
             controls
             playsInline
             style={{ width: '100%', height: 'auto' }}
@@ -326,7 +324,7 @@ export default function Player({ lesson, initial, checkpoint, apiBase = '/v1' })
             }}
           >
             <h2>Your decision</h2>
-            <fieldset>
+            <fieldset className="choice-list">
               <legend>What would you do?</legend>
               {[...lesson.options, 'Unsure', 'Skip'].map((choice) => (
                 <label key={choice}>
@@ -340,7 +338,7 @@ export default function Player({ lesson, initial, checkpoint, apiBase = '/v1' })
               <input type="number" name="confidence" min="0" max="5" defaultValue="3" required />
             </label>
             <label>
-              What did you see?
+              What did you see? (optional)
               <textarea name="reason" maxLength={1600} />
             </label>
             <button className="primary" disabled={busy || !ready}>

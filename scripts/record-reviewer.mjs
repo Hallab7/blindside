@@ -33,12 +33,12 @@ try {
     });
   };
   await page.goto('/trial');
-  await page.getByRole('button', { name: 'Start reviewer exercise' }).waitFor();
+  await page.getByRole('button', { name: 'Start exercise' }).waitFor();
   cue(
     'Watch the match clip and record your own first response.',
   );
   await until(7);
-  await page.getByRole('button', { name: 'Start reviewer exercise' }).click();
+  await page.getByRole('button', { name: 'Start exercise' }).click();
   await page.getByRole('radio').first().waitFor();
   cue('Watch the approach. Playback stops before the next action.');
   await play();
@@ -69,7 +69,7 @@ try {
   await page.getByText('Reflection saved.').waitFor();
   cue('A reflection records the next practice cue. The original decision stays intact.');
   await until(78);
-  await page.getByRole('button', { name: 'Reset reviewer exercise' }).click();
+  await page.getByRole('button', { name: 'Reset exercise' }).click();
   await page.getByRole('button', { name: 'Commit first response' }).waitFor();
   await page.locator('video').first().scrollIntoViewIfNeeded();
   cue('Reset starts a fresh reviewer. The first choice and outcome are hidden again.');

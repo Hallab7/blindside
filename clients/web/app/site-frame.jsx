@@ -250,18 +250,31 @@ export default function SiteFrame({ children }) {
   ].includes(path);
   return (
     <div className={utility ? 'public-frame dark utility' : 'public-frame'}>
-      <PublicBar path={path} />
+      {utility ? (
+        <header className="utility-bar">
+          <div className="shell">
+            <Brand />
+            <Link href="/">
+              <span aria-hidden="true">←</span> Back to home
+            </Link>
+          </div>
+        </header>
+      ) : (
+        <PublicBar path={path} />
+      )}
       {children}
       {marketing && (
         <>
-          <section className="closing" aria-label="Open your notebook">
-            <Film size={28} />
-            <h2>Bring your next match.</h2>
-            <p>Choose a moment from your footage and make it your next session.</p>
-            <Link href="/app" className="primary">
-              Open my notebook <ArrowRight size={18} />
-            </Link>
-          </section>
+          {path === '/' && (
+            <section className="closing" aria-label="Open your notebook">
+              <Film size={28} />
+              <h2>Bring your next match.</h2>
+              <p>Choose a moment from your footage and make it your next session.</p>
+              <Link href="/app" className="primary">
+                Open my notebook <ArrowRight size={18} />
+              </Link>
+            </section>
+          )}
           <Footer />
         </>
       )}

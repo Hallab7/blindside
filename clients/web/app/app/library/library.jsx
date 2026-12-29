@@ -50,58 +50,77 @@ export default function Library({ data }) {
     <div className="workspace-grid">
       <section className="stack">
         <h2>Find footage</h2>
-        <form
-          className="card stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const name = new FormData(e.currentTarget).get('name');
-            act(async () => {
-              await change('library', {
-                action: 'save filters',
-                id: crypto.randomUUID(),
-                name,
-                filters,
+        <label className="film-search">
+          Search sessions and markers
+          <input
+            type="search"
+            placeholder="Search your footage"
+            value={filters.search}
+            onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+          />
+        </label>
+        <details className="library-filters">
+          <summary>Filter recordings</summary>
+          <form
+            className="card stack"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const name = new FormData(e.currentTarget).get('name');
+              act(async () => {
+                await change('library', {
+                  action: 'save filters',
+                  id: crypto.randomUUID(),
+                  name,
+                  filters,
+                });
+                location.reload();
               });
-              location.reload();
-            });
-          }}
-        >
-          <label>
-            Search sessions and markers
-            <input
-              value={filters.search}
-              onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-            />
-          </label>
-          {['period', 'role', 'pressure', 'status'].map((k) => (
-            <label key={k}>
-              {k[0].toUpperCase() + k.slice(1)}
-              <select
-                value={filters[k]}
-                onChange={(e) => setFilters({ ...filters, [k]: e.target.value })}
-              >
-                <option value="">All</option>
-                {(k === 'status'
-                  ? ['has decisions', 'no decisions']
-                  : [...new Set(data.marks.map((m) => m[k]).filter(Boolean))]
-                ).map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
-              </select>
+            }}
+          >
+            {['period', 'role', 'pressure', 'status'].map((k) => (
+              <label key={k}>
+                {k[0].toUpperCase() + k.slice(1)}
+                <select value={filters[k]} onChange={(e) => setFilters({ ...filters, [k]: e.target.value })}>
+                  <option value="">All</option>
+                  {(k === 'status'
+                    ? ['has decisions', 'no decisions']
+                    : [...new Set(data.marks.map((m) => m[k]).filter(Boolean))]
+                  ).map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            <label>
+              Saved search name
+              <input name="name" required maxLength={100} />
             </label>
-          ))}
-          <label>
-            Saved search name
-            <input name="name" required maxLength={100} />
-          </label>
-          <button>Save these filters</button>
-        </form>
+            <button>Save these filters</button>
+          </form>
+        </details>
         {data.views.map((v) => (
           <button key={v.id} onClick={() => setFilters({ ...blank, ...v.filters })}>
             {v.name}
           </button>
         ))}
-        <p>{films.length} permitted recordings</p>
+        {data.films.length === 0 ? (
+          <div className="empty-library">
+            <h3>No recordings yet</h3>
+            <p>Add footage to a session to find it here.</p>
+            <Link href="/app">Open my sessions</Link>
+          </div>
+        ) : (
+          <div className="row">
+            <p role="status">
+              {films.length} {films.length === 1 ? 'recording' : 'recordings'}
+            </p>
+            {Object.values(filters).some(Boolean) && (
+              <button className="text-btn" onClick={() => setFilters(blank)}>
+                Clear filters
+              </button>
+            )}
+          </div>
+        )}
         {films.map((f) => (
           <article className="card" key={f.sourceId}>
             <h3>
@@ -202,9 +221,7 @@ export default function Library({ data }) {
             <ol>
               {p.lessons.map((id) => (
                 <li key={id}>
-                  <Link href={'/app/studio/' + id}>
-                    {data.lessons.find((l) => l.id === id)?.question}
-                  </Link>
+                  <Link href={'/app/studio/' + id}>{data.lessons.find((l) => l.id === id)?.question}</Link>
                 </li>
               ))}
             </ol>

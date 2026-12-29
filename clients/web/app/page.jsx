@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, Clapperboard, Route, ScanLine } from 'lucide-react';
+import { ArrowDown, ArrowRight, Crosshair, Clapperboard, Route, ScanLine } from 'lucide-react';
 import TrainingSpaces from './training-spaces';
 import { ShowcaseFilm } from './project-film';
 
@@ -31,36 +31,34 @@ export default function Home() {
           <i />
           <i />
         </div>
-        <div className="intro shell">
-          <p className="section-label">
-            <BadgeCheck size={17} />
-            Football decision training
-          </p>
-          <h1>
-            What would <em>you play?</em>
-          </h1>
-          <p className="lead">
-            Pause your match footage before the pass. Choose your next move, then watch the play unfold.
-          </p>
-          <div className="hero-actions">
-            <Link className="primary" href="/app">
-              Start a session <ArrowRight size={18} />
-            </Link>
-            <Link className="outline" href="/how-it-works">
-              How it works
-            </Link>
+        <div className="match-layout shell">
+          <div className="intro">
+            <p className="section-label">
+              <Crosshair size={17} />
+              Football decision training
+            </p>
+            <h1>
+              What would <em>you play?</em>
+            </h1>
+            <p className="lead">
+              Pause your match footage before the pass. Choose your next move, then watch the play unfold.
+            </p>
+            <div className="hero-actions">
+              <Link className="primary" href="/app">
+                Start a session <ArrowRight size={18} />
+              </Link>
+              <a className="method-link" href="#method">
+                See the method <ArrowDown size={16} />
+              </a>
+            </div>
           </div>
+          <ShowcaseFilm />
         </div>
       </section>
-      <ShowcaseFilm />
       <section id="method" className="method shell">
-        <p className="section-label">
-          <BadgeCheck size={17} />
-          Training method
-        </p>
         <div className="section-head">
           <h2>
-            From film <em>to next match.</em>
+            From film <em>to the pitch.</em>
           </h2>
           <Link href="/coaches">
             For coaches <ArrowRight size={16} />

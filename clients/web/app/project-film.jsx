@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { ArrowUpRight, Film } from 'lucide-react';
+import { ArrowRight, Clapperboard, Play } from 'lucide-react';
 import PrivateFilm from './app/private-film';
 
 // This optional selection lives in the local service environment. Media and
@@ -22,14 +22,14 @@ export async function ShowcaseFilm() {
     <figure className="film showcase">
       <div className="film-head">
         <span>
-          <Film size={16} /> Match footage
+          <Clapperboard size={16} /> Match film
         </span>
-        <span>{Math.round(durationMs / 1000)} s</span>
+        <span className="film-runtime">{Math.round(durationMs / 1000)} sec</span>
       </div>
       <video
         controls
         playsInline
-        preload="metadata"
+        preload="none"
         width="1280"
         height="720"
         poster="/v1/showcase/poster.jpg"
@@ -39,7 +39,11 @@ export async function ShowcaseFilm() {
       <figcaption>
         {hasExercise ? (
           <Link href="/trial">
-            Try the decision exercise <ArrowUpRight size={15} />
+            <span className="exercise-icon">
+              <Play size={16} fill="currentColor" />
+            </span>
+            <span>Try the decision exercise</span>
+            <ArrowRight size={18} />
           </Link>
         ) : (
           'Match replay'

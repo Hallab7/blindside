@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { Clapperboard, RotateCcw } from 'lucide-react';
 import Player from '../app/studio/[id]/player';
-export default function Trial({apiBase}) {
+export default function Trial({ apiBase }) {
   const [available, setAvailable] = useState(null),
     [lesson, setLesson] = useState(null),
     [layers, setLayers] = useState([]),
@@ -9,17 +10,19 @@ export default function Trial({apiBase}) {
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState('');
   async function loadTrial(method) {
+    setMessage('');
     setBusy(true);
     try {
-      const r = await fetch(apiBase+'/trial', { method, cache: 'no-store' });
+      const r = await fetch(apiBase + '/trial', { method, cache: 'no-store' });
       if (!r.ok) {
+        if (r.status !== 404) throw new Error();
         setAvailable(false);
         return;
       }
       const data = await r.json();
       setAvailable(data.available !== false);
       if (!data.lesson) return;
-      const root = apiBase+'/lessons/' + data.lesson;
+      const root = apiBase + '/lessons/' + data.lesson;
       const read = async (path) => {
         const response = await fetch(path);
         if (!response.ok) throw new Error();
@@ -41,12 +44,25 @@ export default function Trial({apiBase}) {
   return (
     <>
       {available === false ? (
-        <p>The exercise is available on the isolated reviewer service.</p>
+        <p className="notice">
+          This server has no sample exercise. <a href="/app">Open your notebook</a> to practice with your
+          footage.
+        </p>
       ) : (
         <>
-          <p>
-            Watch the approach, choose your next action, then play the rest of the match clip.
-          </p>
+          {!lesson && available && (
+            <div className="trial-intro">
+              <Clapperboard size={32} />
+              <div>
+                <h2>Make the call</h2>
+                <p>
+                  Watch the run-up, choose your next move, then replay the outcome. You can try this exercise
+                  without signing in.
+                </p>
+              </div>
+            </div>
+          )}
+          {busy && !lesson && <p role="status">Loading the exercise…</p>}
           {lesson && (
             <section className="stack">
               <h2>{lesson.question}</h2>
@@ -61,19 +77,27 @@ export default function Trial({apiBase}) {
           )}
           {available && (
             <button
-              className="primary"
+              className={lesson ? 'secondary reset-trial' : 'primary'}
               disabled={busy}
               onClick={async () => {
                 setLesson(null);
                 await loadTrial('POST');
               }}
             >
-              {lesson ? 'Reset reviewer exercise' : 'Start reviewer exercise'}
+              {lesson && <RotateCcw size={16} />}
+              {lesson ? 'Reset exercise' : 'Start exercise'}
             </button>
           )}
         </>
       )}
-      <p role="status">{message}</p>
+      {message && (
+        <div role="alert">
+          {message}{' '}
+          <button type="button" disabled={busy} onClick={() => loadTrial('GET')}>
+            Retry
+          </button>
+        </div>
+      )}
     </>
   );
 }

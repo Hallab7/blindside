@@ -34,6 +34,11 @@ try{
   await page.waitForURL(url => url.pathname==='/login' && url.searchParams.get('next')==='/app/library');
   await login(page,'quality'+randomUUID().replaceAll('-','')+'@example.test',config.storage);
   await page.waitForURL('**/app/library');
+  const advanced=page.getByText('Filter recordings',{exact:true});
+  assert.equal(await page.getByLabel('Saved search name').isVisible(),false);
+  await advanced.click();
+  await page.getByLabel('Saved search name').waitFor();
+  await advanced.click();
   const toggle=page.getByRole('button',{name:'Open notebook navigation'});
   await toggle.click();
   const drawer=page.getByRole('dialog');

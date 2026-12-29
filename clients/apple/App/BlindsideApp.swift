@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 struct BlindsideApp: App {
     @UIApplicationDelegateAdaptor(NativePush.self) private var nativePush
     var body: some Scene {
-        WindowGroup(id:"notebook") { NotebookView() }
+        WindowGroup(id:"notebook") { NotebookView().preferredColorScheme(.dark) }
     }
 }
 
@@ -26,7 +26,7 @@ struct NotebookView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     if store.grant == nil {
-                        login
+                        login.frame(maxWidth: 400).frame(maxWidth: .infinity)
                     } else if width == .regular {
                         HStack(alignment: .top, spacing: 32) {
                             library.frame(maxWidth: 360)
@@ -42,7 +42,7 @@ struct NotebookView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(24)
             }
-            .background(Color(red: 0.965, green: 0.965, blue: 0.94))
+            .background(Color.black)
             .navigationTitle("Blindside")
             .disabled(store.busy)
             .onAppear {
@@ -59,36 +59,47 @@ struct NotebookView: View {
             }
             .fileDialogDefaultDirectory(URL.documentsDirectory)
         }
-        .tint(Color(red: 0.12, green: 0.31, blue: 0.23))
+        .tint(Color(red: 0.71, green: 0.65, blue: 1))
     }
 
     @ViewBuilder private var login: some View {
-        Text("Your football notebook").font(.largeTitle.bold())
-        if store.challenge.isEmpty {
-            TextField("Email address", text: $address).textContentType(.emailAddress)
-                .keyboardType(.emailAddress).textInputAutocapitalization(.never).textFieldStyle(.roundedBorder)
-            Button("Get sign-in code") { store.perform { try await store.startLogin(address) } }.buttonStyle(.borderedProminent)
-        } else {
-            TextField("Sign-in code", text: $code).textContentType(.oneTimeCode).textFieldStyle(.roundedBorder)
-            Button("Open my sessions") {
-                store.perform { try await store.confirm(code,label:UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"); code="" }
-            }.buttonStyle(.borderedProminent)
-            Button("Use another address") { store.challenge = ""; code = "" }
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Your football notebook").font(.largeTitle.weight(.semibold))
+            if store.challenge.isEmpty {
+                TextField("Email address", text: $address).textContentType(.emailAddress)
+                    .keyboardType(.emailAddress).textInputAutocapitalization(.never).textFieldStyle(.roundedBorder)
+                Button("Get sign-in code") { store.perform { try await store.startLogin(address) } }.buttonStyle(.borderedProminent).tint(Color(red: 0.38, green: 0.26, blue: 1)).foregroundStyle(.white)
+            } else {
+                TextField("Sign-in code", text: $code).textContentType(.oneTimeCode).textFieldStyle(.roundedBorder)
+                Button("Open my sessions") {
+                    store.perform { try await store.confirm(code,label:UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"); code="" }
+                }.buttonStyle(.borderedProminent).tint(Color(red: 0.38, green: 0.26, blue: 1)).foregroundStyle(.white)
+                Button("Use another address") { store.challenge = ""; code = "" }
+            }
         }
+        .padding(.vertical, 32)
     }
 
     private var library: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(store.email).foregroundStyle(.secondary)
-            NavigationLink("Decisions and field practice") { TrainingView(store:store) }
-            NavigationLink("Teams and invitations") { TeamNotebook(store:store) }
-            NavigationLink("Schedule and inbox") { TrainingSchedule(store:store) }
-            NavigationLink("Offline rehearsals") { OfflinePractice(store:store) }
+            VStack(alignment: .leading, spacing: 0) {
+                NavigationLink(destination: TrainingView(store:store)) { Label("Decisions and field practice", systemImage: "play.rectangle") }
+                Divider()
+                NavigationLink(destination: TeamNotebook(store:store)) { Label("Teams and invitations", systemImage: "person.2") }
+                Divider()
+                NavigationLink(destination: TrainingSchedule(store:store)) { Label("Schedule and inbox", systemImage: "calendar") }
+                Divider()
+                NavigationLink(destination: OfflinePractice(store:store)) { Label("Offline rehearsals", systemImage: "arrow.down.circle") }
+            }
+            .buttonStyle(NotebookRowStyle())
+            .padding(.horizontal, 16)
+            .background(Color(white: 0.08), in: RoundedRectangle(cornerRadius: 16))
             if width == .regular { Button("Open another notebook window") { openWindow(id:"notebook") } }
             Text("Your sessions").font(.title.bold())
             TextField("Session title",text:Binding(get:{store.pendingTitle},set:{store.updateTitle($0)})).textFieldStyle(.roundedBorder)
             Button("Create session") { store.perform { try await store.create() } }
-                .buttonStyle(.borderedProminent).disabled(store.pendingTitle.trimmingCharacters(in:.whitespaces).isEmpty)
+                .buttonStyle(.borderedProminent).tint(Color(red: 0.38, green: 0.26, blue: 1)).foregroundStyle(.white).disabled(store.pendingTitle.trimmingCharacters(in:.whitespaces).isEmpty)
             ForEach(store.sessions) { session in
                 Button(session.draft.title) { store.perform { try await store.open(session.id) } }
             }
@@ -113,7 +124,7 @@ struct NotebookView: View {
             }
             if !(session.sources ?? []).isEmpty { NavigationLink("Author a decision") { DecisionAuthor(store:store,session:session) } }
             Toggle("I have permission to store and review this footage privately.",isOn:$consent)
-            Button("Import from Files") { choosingFile = true }.buttonStyle(.borderedProminent).disabled(!consent)
+            Button("Import from Files") { choosingFile = true }.buttonStyle(.borderedProminent).tint(Color(red: 0.38, green: 0.26, blue: 1)).foregroundStyle(.white).disabled(!consent)
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
                 Button("Record training video") { recording=true }.disabled(!consent)
                     .fullScreenCover(isPresented:$recording) { CaptureMovie { url in
@@ -132,5 +143,18 @@ struct NotebookView: View {
                 }
             }
         }.frame(maxWidth:.infinity,alignment:.leading)
+    }
+}
+
+private struct NotebookRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack {
+            configuration.label
+            Spacer()
+            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(minHeight: 48)
+        .contentShape(Rectangle())
+        .opacity(configuration.isPressed ? 0.65 : 1)
     }
 }

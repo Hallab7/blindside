@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -33,8 +34,23 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = lightColorScheme(primary=Color(0xFF24543E),background=Color(0xFFF6F6F0))) {
-                NotebookScreen(notebook)
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = Color(0xFFB5A7FF), onPrimary = Color.Black,
+                    primaryContainer = Color(0xFF6142FF), onPrimaryContainer = Color.White,
+                    secondary = Color(0xFFD8A0DF), background = Color.Black, onBackground = Color.White,
+                    surface = Color(0xFF141414), onSurface = Color.White,
+                    surfaceVariant = Color(0xFF242424), onSurfaceVariant = Color(0xFFBEBEBE),
+                    outline = Color(0xFF838383)
+                ),
+                shapes = Shapes(
+                    small = RoundedCornerShape(10.dp), medium = RoundedCornerShape(12.dp),
+                    large = RoundedCornerShape(16.dp)
+                )
+            ) {
+                Surface(color = MaterialTheme.colorScheme.background, contentColor = Color.White) {
+                    NotebookScreen(notebook)
+                }
             }
         }
     }
@@ -51,14 +67,28 @@ private fun NotebookScreen(store: Notebook) {
         .verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         Text("Blindside",style=MaterialTheme.typography.headlineLarge)
         if (store.token == null) {
-            Text("Your football notebook",style=MaterialTheme.typography.titleLarge)
-            if (store.challenge.isEmpty()) {
-                OutlinedTextField(address,{address=it},label={Text("Email address")},singleLine=true)
-                Button(onClick={store.perform {store.begin(address)}},enabled=!store.busy && address.isNotBlank()) {Text("Get sign-in code")}
-            } else {
-                OutlinedTextField(code,{code=it},label={Text("Sign-in code")},singleLine=true)
-                Button(onClick={store.perform {store.confirm(code);code=""}},enabled=!store.busy && code.isNotBlank()) {Text("Open my sessions")}
-                TextButton(onClick={store.challenge="";code=""}) {Text("Use another address")}
+            Column(
+                Modifier.widthIn(max = 400.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(vertical = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text("Your football notebook", style = MaterialTheme.typography.headlineMedium)
+                val buttonColors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = Color.White
+                )
+                if (store.challenge.isEmpty()) {
+                    OutlinedTextField(address, { address = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email address") }, singleLine = true)
+                    Button(
+                        modifier = Modifier.fillMaxWidth(), colors = buttonColors,
+                        onClick = { store.perform { store.begin(address) } }, enabled = !store.busy && address.isNotBlank()
+                    ) { Text("Get sign-in code") }
+                } else {
+                    OutlinedTextField(code, { code = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Sign-in code") }, singleLine = true)
+                    Button(
+                        modifier = Modifier.fillMaxWidth(), colors = buttonColors,
+                        onClick = { store.perform { store.confirm(code); code = "" } }, enabled = !store.busy && code.isNotBlank()
+                    ) { Text("Open my sessions") }
+                    TextButton(onClick = { store.challenge = ""; code = "" }) { Text("Use another address") }
+                }
             }
         } else if(training) { NativeTraining(store){training=false} } else if (record == null) {
             OutlinedButton(onClick={training=true}){Text("Decisions and field practice")}

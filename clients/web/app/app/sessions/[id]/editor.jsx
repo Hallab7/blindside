@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Invite from './invite';
 import PrivateFilm from '../../private-film';
 import ReviewQuality from './review-quality';
@@ -10,6 +10,9 @@ export default function Editor({ session }) {
   const [source, setSource] = useState(session.sources[0]?.id || '');
   const [grant, setGrant] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const fieldsDisabled = !ready || busy;
   const [message, setMessage] = useState('');
   const uploadId = useRef(null);
   const editId = useRef(null);
@@ -77,7 +80,6 @@ export default function Editor({ session }) {
       window.location.reload();
     } catch (error) {
       setMessage(error.message);
-    } finally {
       setBusy(false);
     }
   }
@@ -161,6 +163,7 @@ export default function Editor({ session }) {
           <label>
             Session title
             <input
+              disabled={fieldsDisabled}
               maxLength={160}
               required
               value={title}
@@ -197,6 +200,7 @@ export default function Editor({ session }) {
           <label>
             Video file
             <input
+              disabled={fieldsDisabled}
               type="file"
               accept="video/mp4,video/webm"
               required
@@ -208,7 +212,7 @@ export default function Editor({ session }) {
           </label>
           <p className="meta">MP4 or WebM, up to 32 MiB in this build.</p>
           <label className="check">
-            <input type="checkbox" checked={grant} onChange={(e) => setGrant(e.target.checked)} />I have
+            <input type="checkbox" disabled={fieldsDisabled} checked={grant} onChange={(e) => setGrant(e.target.checked)} />I have
             permission to store and review this footage privately.
           </label>
           <button className="primary" disabled={busy || !file || !grant || file.size > 32 * 1024 * 1024}>

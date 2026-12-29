@@ -19,10 +19,32 @@ try{
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' overflows');
     }
   }
+  await page.goto('/');
+  const playerTab = page.getByRole('tab',{name:'Player',exact:true});
+  await playerTab.focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.getByRole('tab',{name:'Coach',exact:true}).getAttribute('aria-selected'),'true');
+  await page.getByRole('tabpanel').getByRole('link',{name:'Read the coach guide'}).waitFor();
+  await page.setViewportSize({width:320,height:720});
+  await page.getByRole('button',{name:'Open main menu'}).click();
+  await page.getByRole('dialog').getByRole('link',{name:'How it works'}).click();
+  await page.waitForURL('**/how-it-works');
+  assert.equal(await page.getByRole('dialog').count(),0);
   await page.goto('/app/library');
   await page.waitForURL(url => url.pathname==='/login' && url.searchParams.get('next')==='/app/library');
   await login(page,'quality'+randomUUID().replaceAll('-','')+'@example.test',config.storage);
   await page.waitForURL('**/app/library');
+  const toggle=page.getByRole('button',{name:'Open notebook navigation'});
+  await toggle.click();
+  const drawer=page.getByRole('dialog');
+  assert.equal(await drawer.getByRole('link',{name:'Film library'}).getAttribute('aria-current'),'page');
+  await page.keyboard.press('Escape');
+  assert.ok(await toggle.evaluate(button=>document.activeElement===button));
+  await page.setViewportSize({width:1280,height:900});
+  await page.getByRole('button',{name:'Collapse notebook navigation'}).click();
+  await page.getByRole('navigation',{name:'Notebook',exact:true}).getByRole('link',{name:'Field practice'}).click();
+  await page.waitForURL('**/app/practice');
+  await page.getByRole('button',{name:'Expand notebook navigation'}).click();
   for(const path of ['/','/support','/app','/app/preparation','/app/practice','/app/schedule','/app/account','/app/library','/app/teams','/app/studio','/app/contributions']){
     await page.setViewportSize({width:390,height:844});
     await page.goto(path);

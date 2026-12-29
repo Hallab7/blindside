@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Film, Video } from 'lucide-react';
 import { privateRead } from '../../lib/private-api';
 import { CreateForm, DeviceList } from './session-controls';
 import { ProjectFilm } from '../project-film';
@@ -14,25 +15,18 @@ export default async function SessionsPage() {
         <span className="meta">{actor.email}</span>
       </div>
       <h1>Your sessions</h1>
-      <nav className="notebook-nav" aria-label="Notebook">
-        <Link href="/app/library">Search film and playlists</Link>
-        <Link href="/app/studio">Decision studio</Link>
-        <Link href="/app/practice">Field practice</Link>
-        <Link href="/app/preparation">Preparation</Link>
-        <Link href="/app/schedule">Schedule and inbox</Link>
-        <Link href="/app/teams">Teams and invitations</Link>
-        <Link href="/app/contributions">My camera contributions</Link>
-        <Link href="/app/account">Account and storage</Link>
-      </nav>
       <div className="workspace-grid">
         <section className="stack">
           <h2>Session library</h2>
           <ProjectFilm />
           {sessions.length ? (
-            <ul className="list">
+            <ul className="list session-list">
               {sessions.map((session) => (
                 <li key={session.id}>
-                  <Link href={'/app/sessions/' + session.id}>{session.draft.title}</Link>
+                  <Link href={'/app/sessions/' + session.id}>
+                    <Film size={18} />
+                    {session.draft.title}
+                  </Link>
                   <p className="meta">
                     {session.draft.schedule.localDate} · {session.draft.schedule.timeZone}
                   </p>
@@ -40,7 +34,11 @@ export default async function SessionsPage() {
               ))}
             </ul>
           ) : (
-            <p className="muted">Your library is empty. Create a session to add your first clip.</p>
+            <div className="empty-library">
+              <Video size={28} />
+              <h3>Your library is empty.</h3>
+              <p>Create a session to add your first clip.</p>
+            </div>
           )}
           <DeviceList devices={devices} current={actor.deviceId} />
         </section>

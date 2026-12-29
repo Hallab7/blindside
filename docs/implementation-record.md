@@ -29,3 +29,9 @@ The local implementation now covers work in all sixteen milestones. Each row ide
 - The generated constant-rate and variable-rate movies use two visible anchors and an independent third flash. The measured residual was 33.334 ms. [Mixed-cadence measurement](../tests/mixed-recordings.test.mjs)
 
 [Local setup](development.md) · [Release decision](release-readiness.md) · [Reviewer exercise](reviewer.md)
+
+## Design review
+
+The public site uses black opening sections, white reading surfaces, violet actions and locally served Inter Tight. On the development homepage, the selected match recording plays inline. The notebook uses a collapsible desktop rail and a keyboard-accessible drawer on small screens. Sign-in, invitations, the reviewer exercise and the offline reader share the dark palette. The native clients use platform typography and controls with matching notebook colors.
+
+The local review covered widths from 320 to 1440 pixels, playing the selected recording, keyboard tab selection, drawer focus restoration, the collapsed rail, sign-in and offline rehearsal. Chromium and Firefox completed the player journey. The eleven-page accessibility scan reported zero automated violations. The Android verification build compiled. Physical device installation remains deferred.

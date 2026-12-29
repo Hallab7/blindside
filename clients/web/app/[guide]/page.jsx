@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Report from './report';
+import { BadgeCheck } from 'lucide-react';
 
 const pages = {
   'how-it-works': {
@@ -127,28 +128,26 @@ export default async function Guide({ params }) {
     p = pages[guide];
   if (!p) notFound();
   return (
-    <main id="main" className="shell guide-page">
-      <Link className="back" href="/">
-        ← Blindside
-      </Link>
-      <h1>{p.title}</h1>
-      <p className="lede">{p.intro}</p>
-      {p.sections.map(([title, copy]) => (
-        <section key={title}>
-          <h2>{title}</h2>
-          <p>{copy}</p>
-        </section>
-      ))}
-      {guide === 'support' ? (
-        <Report />
-      ) : (
-        <div className="row">
-          <Link className="primary" href="/app">
-            Open notebook
-          </Link>
-          <Link href="/support">Get help</Link>
-        </div>
-      )}
+    <main id="main" className="guide-page">
+      <header className="guide-hero">
+        <p className="section-label">
+          <BadgeCheck size={17} />
+          {['privacy', 'terms', 'accessibility', 'support'].includes(guide)
+            ? 'Support and policies'
+            : 'Football notebook'}
+        </p>
+        <h1>{p.title}</h1>
+        <p className="lead">{p.intro}</p>
+      </header>
+      <div className={'guide-content shell' + (guide === 'support' ? ' report' : '')}>
+        {p.sections.map(([title, copy]) => (
+          <section key={title}>
+            <h2>{title}</h2>
+            <p>{copy}</p>
+          </section>
+        ))}
+        {guide === 'support' ? <Report /> : <Link href="/support">Get help</Link>}
+      </div>
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
+import { ArrowUpRight, Film } from 'lucide-react';
 import PrivateFilm from './app/private-film';
 
 // This optional selection lives in the local service environment. Media and
@@ -11,16 +12,41 @@ export function projectReviewId() {
 }
 
 export async function ShowcaseFilm() {
-  const response = await fetch('http://127.0.0.1:' + process.env.BLINDSIDE_PORT + '/v1/showcase', {cache:'no-store'});
+  const response = await fetch('http://127.0.0.1:' + process.env.BLINDSIDE_PORT + '/v1/showcase', {
+    cache: 'no-store',
+  });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error('Training footage is unavailable.');
-  const {durationMs,hasExercise} = await response.json();
-  return <figure className="film">
-    <div className="film-head"><span>Match footage</span></div>
-    <video controls playsInline preload="metadata" width="1280" height="720" poster="/v1/showcase/poster.jpg"
-      src="/v1/showcase/movie.mp4" aria-label="Featured match footage" />
-    <figcaption>{hasExercise ? <Link href="/trial">Try the decision exercise</Link> : 'Match replay'} <span>{Math.round(durationMs / 1000)} s</span></figcaption>
-  </figure>;
+  const { durationMs, hasExercise } = await response.json();
+  return (
+    <figure className="film showcase">
+      <div className="film-head">
+        <span>
+          <Film size={16} /> Match footage
+        </span>
+        <span>{Math.round(durationMs / 1000)} s</span>
+      </div>
+      <video
+        controls
+        playsInline
+        preload="metadata"
+        width="1280"
+        height="720"
+        poster="/v1/showcase/poster.jpg"
+        src="/v1/showcase/movie.mp4"
+        aria-label="Featured match footage"
+      />
+      <figcaption>
+        {hasExercise ? (
+          <Link href="/trial">
+            Try the decision exercise <ArrowUpRight size={15} />
+          </Link>
+        ) : (
+          'Match replay'
+        )}
+      </figcaption>
+    </figure>
+  );
 }
 
 export async function ProjectFilm() {
@@ -36,11 +62,25 @@ export async function ProjectFilm() {
     if (response.ok) review = await response.json();
   }
   if (review?.state !== 'ready') return null;
-  return <figure className="film">
-    <div className="film-head"><span>Training footage</span><span>Private</span></div>
-    <PrivateFilm controls playsInline preload="metadata" width="1280" height="720"
-      aria-label="Your training clip" src={'/v1/review-jobs/' + id + '/720.mp4'} />
-    <figcaption><Link href={'/app/sessions/' + review.sessionId}>Open this session</Link>
-      <span>{Math.round(review.durationMs / 1000)} s</span></figcaption>
-  </figure>;
+  return (
+    <figure className="film">
+      <div className="film-head">
+        <span>Training footage</span>
+        <span>Private</span>
+      </div>
+      <PrivateFilm
+        controls
+        playsInline
+        preload="metadata"
+        width="1280"
+        height="720"
+        aria-label="Your training clip"
+        src={'/v1/review-jobs/' + id + '/720.mp4'}
+      />
+      <figcaption>
+        <Link href={'/app/sessions/' + review.sessionId}>Open this session</Link>
+        <span>{Math.round(review.durationMs / 1000)} s</span>
+      </figcaption>
+    </figure>
+  );
 }

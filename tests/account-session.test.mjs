@@ -3,7 +3,7 @@ import test from 'node:test';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -143,7 +143,7 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   assert.equal(claimed.purpose,'contribute');
   assert.equal((await call(claim,'POST',{},other.token)).status,404);
   const contribution = 'contributions/'+claimed.receipt;
-  const cameraFixture = await readFile('clients/web/public/training-pass.mp4');
+  const cameraFixture = await readFile('tests/fixtures/training-pass.mp4');
   const sendAngle = () => fetch(origin+'/v1/'+contribution+'/movie',{
     method:'PUT',headers:{Authorization:'Bearer '+other.token},body:cameraFixture});
   assert.equal((await sendAngle()).status,404);
@@ -174,7 +174,7 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   ]);
   assert.equal((await call(claim, 'POST', {}, other.token)).status, 404);
   assert.equal((await call('sessions/' + id, 'GET', undefined, other.token)).status, 404);
-  const clip = await readFile('clients/web/public/training-pass.mp4');
+  const clip = await readFile('tests/fixtures/training-pass.mp4');
   await exerciseIngest({call,origin,id,phone,other,clip});
   if(process.env.BLINDSIDE_LONG_TEST_MOVIE) {
     const {longUpload}=await import('./long-upload.mjs');
@@ -222,6 +222,18 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   assert.equal(indexed.durationMs,6000);
   assert.equal((await call('review-jobs/'+prepared.id,'GET',undefined,other.token)).status,404);
   assert.equal(indexed.state,'ready');
+  const showcasePath='showcase/movie.mp4';
+  const selection=join(storage,'project-showcase.json');
+  assert.equal((await call(showcasePath,'GET')).status,404);
+  await writeFile(selection,JSON.stringify({job:prepared.id,version:randomUUID()}));
+  assert.equal((await call(showcasePath,'GET')).status,404);
+  await writeFile(selection,JSON.stringify({job:prepared.id,version:indexed.version}));
+  const featured=await call(showcasePath,'GET');
+  assert.equal(featured.status,200);
+  const ownerCopy=await call('review-jobs/'+prepared.id+'/720.mp4','GET',undefined,phone.token);
+  assert.deepEqual(Buffer.from(await featured.arrayBuffer()),Buffer.from(await ownerCopy.arrayBuffer()));
+  await rm(selection);
+  assert.equal((await call(showcasePath,'GET')).status,404);
   const frames=(await (await call('review-jobs/'+prepared.id+'/frames.txt','GET',undefined,phone.token)).text()).trim().split('\n');
   assert.equal(frames.length,Number(indexed.frameCount));
   for(const asset of ['360.mp4','720.mp4']) assert.equal((await call('review-jobs/'+prepared.id+'/'+asset,'GET',undefined,phone.token)).status,200);

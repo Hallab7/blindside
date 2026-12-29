@@ -2729,5 +2729,88 @@
         }
       }
     }
+  },
+  "/v1/showcase": {
+    "get": {
+      "operationId": "getShowcaseInfo",
+      "summary": "Read the local match showcase info",
+      "security": [],
+      "responses": {
+        "200": {
+          "description": "Selected local showcase info"
+        },
+        "404": {
+          "description": "No available showcase selection"
+        }
+      }
+    }
+  },
+  "/v1/showcase/movie.mp4": {
+    "get": {
+      "operationId": "getShowcaseMovie",
+      "summary": "Read the local match showcase movie",
+      "security": [],
+      "responses": {
+        "200": {
+          "description": "Selected local showcase movie"
+        },
+        "404": {
+          "description": "No available showcase selection"
+        },
+        "206": {
+          "description": "Selected byte range"
+        }
+      }
+    },
+    "head": {
+      "operationId": "headShowcaseMovie",
+      "summary": "Read the local match showcase movie",
+      "security": [],
+      "responses": {
+        "200": {
+          "description": "Selected local showcase movie"
+        },
+        "404": {
+          "description": "No available showcase selection"
+        },
+        "206": {
+          "description": "Selected byte range"
+        }
+      }
+    }
+  },
+  "/v1/showcase/poster.jpg": {
+    "get": {
+      "operationId": "getShowcasePoster",
+      "summary": "Read the local match showcase poster",
+      "security": [],
+      "responses": {
+        "200": {
+          "description": "Selected local showcase poster"
+        },
+        "404": {
+          "description": "No available showcase selection"
+        },
+        "206": {
+          "description": "Selected byte range"
+        }
+      }
+    },
+    "head": {
+      "operationId": "headShowcasePoster",
+      "summary": "Read the local match showcase poster",
+      "security": [],
+      "responses": {
+        "200": {
+          "description": "Selected local showcase poster"
+        },
+        "404": {
+          "description": "No available showcase selection"
+        },
+        "206": {
+          "description": "Selected byte range"
+        }
+      }
+    }
   }
 }

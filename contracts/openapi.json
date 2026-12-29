@@ -861,6 +861,15 @@
     },
     "/v1/lessons/{id}/assignment-summary": {
       "$ref": "./training-api.json#/~1v1~1lessons~1{id}~1assignment-summary"
+    },
+    "/v1/showcase": {
+      "$ref": "./training-api.json#/~1v1~1showcase"
+    },
+    "/v1/showcase/movie.mp4": {
+      "$ref": "./training-api.json#/~1v1~1showcase~1movie.mp4"
+    },
+    "/v1/showcase/poster.jpg": {
+      "$ref": "./training-api.json#/~1v1~1showcase~1poster.jpg"
     }
   },
   "components": {

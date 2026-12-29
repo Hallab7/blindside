@@ -23,6 +23,7 @@ import { matchTimeline, changeTimeline } from './match.mjs';
 import {lessonsFor,lessonDetail,publishLesson,lessonMovie,answerLesson,reflect,drawings,drawingHistory,revealSkipped} from './lessons.mjs';
 import { mapsFor,saveAlignment,audioProposal } from './alignments.mjs';
 import { enqueueReview, reviewAsset } from './review-media.mjs';
+import { showcaseAsset } from './project-showcase.mjs';
 import { beginUpload, uploadStatus, putPart, finishUpload, partSize } from './uploads.mjs';
 import { requestCode, confirmCode, currentDevice, devices, revokeDevice } from './identity.mjs';
 import { listSessions, getSession, editSession, attachClip, privateClip } from './workspace.mjs';
@@ -81,6 +82,10 @@ export function applicationApi({ pool, config, deliver, origin }) {
     try {
       if (method !== 'GET' && req.headers.origin && req.headers.origin !== origin)
         throw new RequestProblem('unavailable', 403);
+      if (['GET','HEAD'].includes(method) && (path === '/v1/showcase/movie.mp4' || path === '/v1/showcase/poster.jpg')) {
+        return await serveClip(req, res, await showcaseAsset(pool, config, path.endsWith('.mp4') ? 'movie' : 'poster'));
+      }
+      if (path === '/v1/showcase' && method === 'GET') return send(200, await showcaseAsset(pool, config, 'info'));
       if (path === '/v1/auth/challenges' && method === 'POST') {
         return send(
           202,

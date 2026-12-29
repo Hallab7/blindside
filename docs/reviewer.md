@@ -1,24 +1,17 @@
 # Reviewer exercise
 
-The exercise runs in a separate PostgreSQL database and private media directory. Each start creates a fresh temporary player. Reset deletes the previous reviewer account and its first answer. The two perspectives are original illustrations rendered from the same positions and source clock.
+The local home page plays the featured match recording before sign-in. **Try the decision exercise** opens the approach, asks the reviewer to commit a choice, then reveals the continuation from that same recording. The current clip includes broadcast replays. It supplies one source clock.
 
-## Run locally
+## Select a recording
 
-1. Bring up the reviewer database with `npm run db:local -- up reviewer`.
-2. Generate the two silent clips with `python scripts/make-reviewer-fixtures.py .local/reviewer-fixtures --ffmpeg <ffmpeg-executable>`. The script requires Pillow.
-3. Set `BLINDSIDE_FFMPEG` to your FFmpeg executable. Run `node --env-file=.local/reviewer/service.env scripts/seed-reviewer.mjs .local/reviewer-fixtures`.
-4. Build the website with `npm run build:web`. Set `BLINDSIDE_TRIAL_ONLY=1` and start `node --env-file=.local/reviewer/service.env service/start.mjs`. Open `http://127.0.0.1:4313/trial`.
-5. Run `node --env-file=.local/reviewer/service.env tests/browser/reviewer.mjs` to check reset, account isolation, the reveal gate and second-angle playback.
+1. Prepare a 720p review copy in the session editor. Choose a clip you have permission to show to visitors to your local app.
+2. Run `npm run db:local -- up reviewer`. In a local JSON file, enter `question`, `options`, `outcome`, and the three integer millisecond offsets `startMs`, `cutMs` and `endMs`. Check the cut against the footage.
+3. With FFmpeg available, run `node --env-file=.local/reviewer/service.env scripts/seed-reviewer.mjs <720.mp4> <decision.json>`. This imports the actual file and publishes the approach and reveal. Retain the returned lesson UUID. Re-running the same input is safe.
+4. Save a JPEG frame as `showcase-poster.jpg` beside the selected 720p file. Example: `ffmpeg -ss 1 -i 720.mp4 -frames:v 1 -q:v 3 showcase-poster.jpg`.
+5. In `.local/objects/development/project-showcase.json`, set `job` and `version` to the two UUID directories following `review-media/` in the clip path. Set `reviewerLesson` to the lesson UUID. Restart the development server. Removing this file disables the local showcase and its mounted exercise.
 
-To capture the walkthrough from the running reviewer app, run `node --env-file=.local/reviewer/service.env scripts/record-reviewer.mjs`. It plays the original exercise, records a first response, changes camera, saves a reflection and resets. The script writes a silent MP4 with selectable English captions and a separate WebVTT file under `.local/release/`.
+The development server serves the selected movie and poster at fixed URLs and checks that the source is still available. A fresh browser can play them without a notebook account. The mounted exercise uses separate reviewer database credentials, cookies and guest records. Reset starts a new guest and removes the previous first response.
 
-## Ninety-second walkthrough
+## Verify or record
 
-| Time | Reviewer action |
-| --- | --- |
-| 0–15 s | Start the exercise. Watch the approach to the receiver and pause as needed. |
-| 15–40 s | Choose a next action, give a reason and commit. The text controls work with a keyboard. |
-| 40–65 s | Read the recorded outcome. Switch cameras and inspect the support player's run from the far side. |
-| 65–90 s | Add a reflection and reset. The next player receives a blank decision. |
-
-The exercise demonstrates phase-limited media and the Blindside decision service. It uses a generated clock reference. Independent field synchronization, live partner calls, a juror trial and event submission remain unverified. No submission has been made.
+Open `/trial` on the running development service. With the service's environment and port, run `node --env-file=.local/development/service.env tests/browser/reviewer.mjs` to verify commit, reveal, reset and isolation. Run `scripts/record-reviewer.mjs` with the same environment to record the 90-second walkthrough and English captions in `.local/release/`. On a custom port set `BLINDSIDE_PORT` first. Keep recorded media local to the workspace unless separately cleared for distribution.

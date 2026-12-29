@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ProjectFilm, projectReviewId } from './project-film';
+import { ShowcaseFilm } from './project-film';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,26 +17,7 @@ export default function Home() {
             Start a session <span aria-hidden="true">↗</span>
           </Link>
         </div>
-        {projectReviewId() ? <ProjectFilm landing /> : <figure className="film">
-          <div className="film-head">
-            <span>Practice pitch</span>
-            <span>5 v 5</span>
-          </div>
-          <video
-            width="960"
-            height="540"
-            controls
-            playsInline
-            preload="none"
-            poster="/training-frame.png"
-            aria-label="Illustrated play. A midfielder receives a pass and switches to a teammate on the far side."
-          >
-            <source src="/training-pass.mp4" type="video/mp4" />
-          </video>
-          <figcaption>
-            Illustrated exercise <span>00:06</span>
-          </figcaption>
-        </figure>}
+        <ShowcaseFilm />
       </section>
       <section id="method" className="method">
         <h2>From film to next match</h2>

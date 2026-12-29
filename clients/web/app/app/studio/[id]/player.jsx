@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import PrivateFilm from '../../private-film';
 import DrawingHistory from './drawing-history';
 
-export default function Player({ lesson, initial, checkpoint }) {
+export default function Player({ lesson, initial, checkpoint, apiBase = '/v1' }) {
   const [resume, setResume] = useState(checkpoint);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -19,7 +19,7 @@ export default function Player({ lesson, initial, checkpoint }) {
   const video = useRef(null),
     receipt = useRef(null),
     switchPoint = useRef(null);
-  const root = '/v1/lessons/' + lesson.id;
+  const root = apiBase + '/lessons/' + lesson.id;
   async function write(url, data, done) {
     setBusy(true);
     setMessage('');

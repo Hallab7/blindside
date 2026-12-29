@@ -6,6 +6,7 @@ import { environment } from './environment.mjs';
 import { openEnvironment } from './bootstrap.mjs';
 import { codeDelivery } from './delivery.mjs';
 import { applicationApi } from './api.mjs';
+import { localTrial } from './local-trial.mjs';
 
 const config = environment();
 if (['development', 'verification'].includes(config.profile) && !process.env.BLINDSIDE_PROJECT_REVIEW) {
@@ -58,13 +59,20 @@ const app = next({
 await app.prepare();
 const page = app.getRequestHandler();
 const api = applicationApi({ pool, config, deliver, origin });
-const server = createServer((req, res) => (req.url.startsWith('/v1/') ? api(req, res) : page(req, res)));
+const trial = await localTrial(config,pool,origin);
+const server = createServer((req, res) => {
+  if (trial && req.url.startsWith('/trial-api/')) return trial.handle(req,res);
+  if (req.url === '/training-pass.mp4') req.url='/v1/showcase/movie.mp4';
+  if (req.url === '/training-frame.png') req.url='/v1/showcase/poster.jpg';
+  return req.url.startsWith('/v1/') ? api(req,res) : page(req,res);
+});
 server.listen(config.port, '127.0.0.1', () =>
   console.log('Blindside ' + config.profile + ' ready at ' + origin),
 );
 async function stop() {
   server.close(async () => {
     await app.close();
+    await trial?.close();
     await pool.end();
     process.exit(0);
   });

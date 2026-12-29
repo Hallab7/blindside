@@ -121,7 +121,7 @@ def main():
     adb("reverse","tcp:4311","tcp:4311")
     # This package is the isolated, disposable verification flavor.
     adb("shell","pm","clear",PACKAGE)
-    adb("push",str(ROOT/"clients/web/public/training-pass.mp4"),"/sdcard/Download/"+filename)
+    adb("push",str(ROOT/"tests/fixtures/training-pass.mp4"),"/sdcard/Download/"+filename)
     adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file:///sdcard/Download/"+filename)
     launch()
     fill(email)

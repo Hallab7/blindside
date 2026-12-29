@@ -75,7 +75,7 @@ jobs:
             xcrun simctl install "$device" "$RUNNER_TEMP/Derived/Build/Products/Verification-iphonesimulator/$target.app"
             container=$(xcrun simctl get_app_container "$device" "football.blindside.$product.verification" data)
             mkdir -p "$container/Documents"
-            cp ../web/public/training-pass.mp4 "$container/Documents/Drill.mp4"
+            cp ../../tests/fixtures/training-pass.mp4 "$container/Documents/Drill.mp4"
             xcrun simctl privacy "$device" revoke camera "football.blindside.$product.verification" || true
             result="$RUNNER_TEMP/$target.xcresult"
             if ! xcodebuild -quiet -project Blindside.xcodeproj -scheme "$target" -configuration Verification -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/Derived" -parallel-testing-enabled NO -resultBundlePath "$result" test-without-building; then

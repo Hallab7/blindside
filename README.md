@@ -10,7 +10,7 @@ Blindside is designed for players who can borrow a teammate’s phone, film a tr
 
 The local PostgreSQL application supports scoped camera contributions, resumable match imports, alignment checks, versioned decisions, field practice and offline rehearsal. SwiftUI and Android Compose clients connect to the same service. See [local development](docs/development.md) for setup and [release readiness](docs/release-readiness.md) for verified behavior and open work.
 
-The [implementation and verification record](docs/implementation-record.md) tracks all sixteen milestones. The [reviewer exercise](docs/reviewer.md) includes a resettable two-camera decision that runs on a separate local database.
+The [implementation and verification record](docs/implementation-record.md) tracks all sixteen milestones. The [reviewer exercise](docs/reviewer.md) uses the selected match footage for a resettable decision in a separate local database.
 
 The [Milestone 1 verification record](docs/verification.md) identifies which journeys passed on the web, Android emulator and Apple simulators, and which hardware checks are still open.
 

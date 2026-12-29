@@ -10,7 +10,20 @@ export function projectReviewId() {
   return /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id ?? '') ? id : null;
 }
 
-export async function ProjectFilm({ landing = false }) {
+export async function ShowcaseFilm() {
+  const response = await fetch('http://127.0.0.1:' + process.env.BLINDSIDE_PORT + '/v1/showcase', {cache:'no-store'});
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error('Training footage is unavailable.');
+  const {durationMs,hasExercise} = await response.json();
+  return <figure className="film">
+    <div className="film-head"><span>Match footage</span></div>
+    <video controls playsInline preload="metadata" width="1280" height="720" poster="/v1/showcase/poster.jpg"
+      src="/v1/showcase/movie.mp4" aria-label="Featured match footage" />
+    <figcaption>{hasExercise ? <Link href="/trial">Try the decision exercise</Link> : 'Match replay'} <span>{Math.round(durationMs / 1000)} s</span></figcaption>
+  </figure>;
+}
+
+export async function ProjectFilm() {
   const id = projectReviewId();
   if (!id) return null;
   const token = (await cookies()).get('blindside_' + process.env.BLINDSIDE_ENV)?.value;
@@ -22,10 +35,7 @@ export async function ProjectFilm({ landing = false }) {
     });
     if (response.ok) review = await response.json();
   }
-  if (review?.state !== 'ready') {
-    return landing ? <div className="card stack"><h2>Practice with your footage</h2>
-      <p>Open your notebook to watch your private training clip.</p><Link href="/app">Open my notebook</Link></div> : null;
-  }
+  if (review?.state !== 'ready') return null;
   return <figure className="film">
     <div className="film-head"><span>Training footage</span><span>Private</span></div>
     <PrivateFilm controls playsInline preload="metadata" width="1280" height="720"

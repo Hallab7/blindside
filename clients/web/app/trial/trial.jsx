@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Player from '../app/studio/[id]/player';
-export default function Trial() {
+export default function Trial({apiBase}) {
   const [available, setAvailable] = useState(null),
     [lesson, setLesson] = useState(null),
     [layers, setLayers] = useState([]),
@@ -11,7 +11,7 @@ export default function Trial() {
   async function loadTrial(method) {
     setBusy(true);
     try {
-      const r = await fetch('/v1/trial', { method, cache: 'no-store' });
+      const r = await fetch(apiBase+'/trial', { method, cache: 'no-store' });
       if (!r.ok) {
         setAvailable(false);
         return;
@@ -19,7 +19,7 @@ export default function Trial() {
       const data = await r.json();
       setAvailable(data.available !== false);
       if (!data.lesson) return;
-      const root = '/v1/lessons/' + data.lesson;
+      const root = apiBase+'/lessons/' + data.lesson;
       const read = async (path) => {
         const response = await fetch(path);
         if (!response.ok) throw new Error();
@@ -45,8 +45,7 @@ export default function Trial() {
       ) : (
         <>
           <p>
-            Two illustrated cameras show the same six seconds of play. Watch the approach, choose a pass
-            and then compare angles. This exercise uses generated footage.
+            Watch the approach, choose your next action, then play the rest of the match clip.
           </p>
           {lesson && (
             <section className="stack">
@@ -54,6 +53,7 @@ export default function Trial() {
               <Player
                 key={lesson.id + ':' + String(lesson.attemptId)}
                 lesson={lesson}
+                apiBase={apiBase}
                 initial={layers}
                 checkpoint={point}
               />

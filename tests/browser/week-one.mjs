@@ -44,7 +44,7 @@ try {
   const privateUrl = page.url();
   await page.reload();
   await page.getByRole('heading', { name: 'Sunday fixture' }).waitFor();
-  await page.getByLabel('Video file').setInputFiles('clients/web/public/training-pass.mp4');
+  await page.getByLabel('Video file').setInputFiles('tests/fixtures/training-pass.mp4');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Add private clip' }).click();
   const recording = page.getByLabel('Private session recording');
@@ -82,7 +82,7 @@ try {
   const protectedResponse = await invited.request.get(privateUrl.replace('/app/sessions/','/v1/sessions/'));
   assert.equal(protectedResponse.status(),404);
   await invited.getByRole('link',{name:'Review filming terms and submit your camera angle'}).click();
-  await invited.getByLabel('Your video').setInputFiles('clients/web/public/training-pass.mp4');
+  await invited.getByLabel('Your video').setInputFiles('tests/fixtures/training-pass.mp4');
   await invited.getByLabel('Participant permission reference').fill('Generated football exercise');
   await invited.getByLabel('Venue permission reference').fill('Illustrated training pitch');
   await invited.getByLabel('From (seconds)').fill('1');

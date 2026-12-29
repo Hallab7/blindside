@@ -7,7 +7,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { environment } from '../service/environment.mjs';
 
 const config = environment();
-if (config.profile !== 'reviewer') throw new Error('Use the isolated reviewer profile.');
+if (!['reviewer','development'].includes(config.profile)) throw new Error('Use the reviewer service or its local development mount.');
 const output = resolve('.local/release');
 await mkdir(output, { recursive: true });
 const scratch = await mkdtemp(join(tmpdir(), 'blindside-reviewer-'));
@@ -35,18 +35,18 @@ try {
   await page.goto('/trial');
   await page.getByRole('button', { name: 'Start reviewer exercise' }).waitFor();
   cue(
-    'Two illustrated cameras recorded one passing exercise. Each reviewer starts with a private first response.',
+    'Watch the match clip and record your own first response.',
   );
   await until(7);
   await page.getByRole('button', { name: 'Start reviewer exercise' }).click();
-  await page.getByRole('radio', { name: 'Use the supporting player' }).waitFor();
-  cue('Watch the ball approach. The outcome and second angle are still hidden.');
+  await page.getByRole('radio').first().waitFor();
+  cue('Watch the approach. Playback stops before the next action.');
   await play();
   await until(19);
-  await page.getByRole('radio', { name: 'Use the supporting player' }).check();
+  await page.getByRole('radio').first().check();
   await page
     .getByLabel('What did you see?')
-    .pressSequentially('Space behind the receiver gives the supporting player a return pass.', {
+    .pressSequentially('There is space ahead of the ball and a defender closing in.', {
       delay: 55,
     });
   cue(
@@ -54,20 +54,15 @@ try {
   );
   await until(35);
   await page.getByRole('button', { name: 'Commit first response' }).click();
-  await page.getByText('The receiver returned the ball diagonally to the supporting player.').waitFor();
+  await page.getByLabel('Your reflection').waitFor();
   cue('The first response is saved. Play the next seconds to see what happened.');
   await play();
   await until(47);
-  await page.getByRole('button', { name: 'Switch angle' }).click();
-  await page.waitForFunction(() =>
-    document.querySelector('video')?.currentSrc.endsWith('/opposite.mp4'),
-  );
-  cue('The opposite view shows the same play from the other side of the pitch.');
-  await play();
+  cue('Keep watching the original recording. Compare the outcome with your first choice.');
   await until(61);
   await page
     .getByLabel('Your reflection')
-    .pressSequentially('Next time I will check for the supporting run before the ball arrives.', {
+    .pressSequentially('Next time I will check the space in front of goal before I receive.', {
       delay: 40,
     });
   await page.getByRole('button', { name: 'Save reflection' }).click();

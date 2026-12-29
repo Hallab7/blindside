@@ -218,6 +218,9 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   const prepared=await (await call('review-jobs','POST',{sourceId:attached.id},phone.token)).json();
   assert.equal(await processNextReview(pool,storage),true);
   const indexed=await (await call('review-jobs/'+prepared.id,'GET',undefined,phone.token)).json();
+  assert.equal(indexed.sessionId,id);
+  assert.equal(indexed.durationMs,6000);
+  assert.equal((await call('review-jobs/'+prepared.id,'GET',undefined,other.token)).status,404);
   assert.equal(indexed.state,'ready');
   const frames=(await (await call('review-jobs/'+prepared.id+'/frames.txt','GET',undefined,phone.token)).text()).trim().split('\n');
   assert.equal(frames.length,Number(indexed.frameCount));

@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import { ProjectFilm, projectReviewId } from './project-film';
+
+export const dynamic = 'force-dynamic';
 
 export default function Home() {
   return (
@@ -14,7 +17,7 @@ export default function Home() {
             Start a session <span aria-hidden="true">↗</span>
           </Link>
         </div>
-        <figure className="film">
+        {projectReviewId() ? <ProjectFilm landing /> : <figure className="film">
           <div className="film-head">
             <span>Practice pitch</span>
             <span>5 v 5</span>
@@ -33,7 +36,7 @@ export default function Home() {
           <figcaption>
             Illustrated exercise <span>00:06</span>
           </figcaption>
-        </figure>
+        </figure>}
       </section>
       <section id="method" className="method">
         <h2>From film to next match</h2>

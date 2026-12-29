@@ -159,7 +159,8 @@ export async function processNextReview(pool, storage) {
 export async function reviewAsset(pool, storage, owner, id, file) {
   if (!validId(id)) missing();
   const result = await pool.query(
-    `SELECT j.id,j.state,j.version,j.frame_count AS "frameCount",j.time_base AS "timeBase"
+    `SELECT j.id,j.state,j.version,j.frame_count AS "frameCount",j.time_base AS "timeBase",
+      j.duration_ms AS "durationMs",s.session_id AS "sessionId"
     FROM review_jobs j JOIN notebook_sources s ON s.id=j.source_id AND s.owner_id=j.owner_id::text WHERE j.owner_id=$1 AND j.id=$2`,
     [owner, id],
   );

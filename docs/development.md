@@ -63,6 +63,8 @@ For camera contributions, install FFmpeg with libx264 on the service host and pu
 
 ## Full recordings and review media
 
+To feature a prepared clip on the local home page and in its owner's session library, save the review job UUID in `project-review.txt` in that profile's private storage directory, then restart the web service. For the standard development profile the location is `.local/objects/development/project-review.txt`. The owner sees the 720p review and a link to the session after signing in. Other visitors see a notebook sign-in prompt. Remove the selection and restart to restore the illustrated home page.
+
 Inside a session, **Import a full recording** accepts a private MP4, MOV or WebM up to 20 GiB and 180 minutes. Select the same file after a pause to resume verified 4 MiB parts. The service inspects the assembled movie before attaching it. The timeline supports separate period clocks, attacking direction, marker correction and undo. Camera capture in a supported browser retains local fragments for later import.
 
 **Prepare review copies** queues silent 360p and 720p previews and a source-frame timestamp index. FFmpeg is required on the service host. The worker uses the packaged FFprobe on Windows and the system ffprobe on other hosts. `BLINDSIDE_FFPROBE` can select a compatible system installation. Reopening review media checks the current source grant. Unfinished uploads expire after 48 hours of inactivity.

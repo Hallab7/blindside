@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
+import { readFile } from 'node:fs/promises';
 import next from 'next';
 import { environment } from './environment.mjs';
 import { openEnvironment } from './bootstrap.mjs';
@@ -7,6 +8,15 @@ import { codeDelivery } from './delivery.mjs';
 import { applicationApi } from './api.mjs';
 
 const config = environment();
+if (['development', 'verification'].includes(config.profile) && !process.env.BLINDSIDE_PROJECT_REVIEW) {
+  try {
+    process.env.BLINDSIDE_PROJECT_REVIEW = (
+      await readFile(resolve(config.storage, 'project-review.txt'), 'utf8')
+    ).trim();
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
 process.env.BLINDSIDE_PORT = String(config.port);
 const origin = process.env.BLINDSIDE_ORIGIN ?? 'http://127.0.0.1:' + config.port;
 const deliver = config.profile==='reviewer' && process.env.BLINDSIDE_TRIAL_ONLY==='1' ?

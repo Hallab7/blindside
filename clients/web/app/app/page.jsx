@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { privateRead } from '../../lib/private-api';
 import { CreateForm, DeviceList } from './session-controls';
+import { ProjectFilm } from '../project-film';
 
 export const dynamic = 'force-dynamic';
 export default async function SessionsPage() {
@@ -26,6 +27,7 @@ export default async function SessionsPage() {
       <div className="workspace-grid">
         <section className="stack">
           <h2>Session library</h2>
+          <ProjectFilm />
           {sessions.length ? (
             <ul className="list">
               {sessions.map((session) => (

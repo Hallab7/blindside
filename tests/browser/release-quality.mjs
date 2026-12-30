@@ -40,6 +40,13 @@ try{
     await page.keyboard.press('ArrowRight');
     const selected = roleTabs.getByRole('tab', {name, selected:true});
     assert.ok(await selected.getByText(name, {exact:true}).isVisible());
+    const spareWidth = await selected.evaluate(tab => {
+      const style = getComputedStyle(tab);
+      const content = tab.querySelector('svg').getBoundingClientRect().width
+        + tab.querySelector('span').getBoundingClientRect().width + parseFloat(style.columnGap);
+      return tab.clientWidth - content - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    });
+    assert.ok(Math.abs(spareWidth) <= 1, name + ' should fit its icon and label');
     assert.equal(await roleTabs.locator('button span:visible').count(), 1);
     const boxes = await roleTabs.getByRole('tab').evaluateAll(tabs =>
       tabs.map(tab => {

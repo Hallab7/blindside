@@ -3,24 +3,22 @@ import { useEffect, useRef, useState } from 'react';
 import PrivateFilm from '../../private-film';
 import Link from 'next/link';
 import { frameAt } from '../../../../lib/frame-step';
+import RecordingUpload from './recording-upload';
 import ReviewQuality from './review-quality';
 
-export default function Editor({ session, initialSource }) {
+export default function Editor({ session, initialSource, owner }) {
   const [title, setTitle] = useState(session.draft.title);
-  const [file, setFile] = useState(null);
   const notes = session.draft.playbackNotes ?? [];
   const [source, setSource] = useState(
     initialSource || notes.at(-1)?.sourceId || session.sources[0]?.id || '',
   );
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [grant, setGrant] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const fieldsDisabled = !ready || busy;
   const [message, setMessage] = useState('');
-  const uploadId = useRef(null);
   const editId = useRef(null);
   const video = useRef(null);
   const [frames, setFrames] = useState([]);
@@ -48,13 +46,14 @@ export default function Editor({ session, initialSource }) {
   function transport(e) {
     const player = video.current;
     if (!player || e.altKey || e.ctrlKey || e.metaKey || !Number.isFinite(player.duration)) return;
+    if (![' ', 'm', 'M', 'Escape', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
     if (e.key === ' ') {
-      e.preventDefault();
       if (player.paused) player.play().catch(() => {});
       else player.pause();
     }
     if (e.key.toLowerCase() === 'm') {
-      e.preventDefault();
       if (!busy) mark();
     }
     if (e.key === 'Escape') {
@@ -62,7 +61,6 @@ export default function Editor({ session, initialSource }) {
       player.blur();
     }
     if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-    e.preventDefault();
     player.pause();
     const dir = e.key === 'ArrowRight' ? 1 : -1;
     if (!e.shiftKey && frames.length) stepFrame(dir);
@@ -129,55 +127,7 @@ export default function Editor({ session, initialSource }) {
   const uploadPanel = (
     <section className="card stack upload-panel">
       <h2>Add a recording</h2>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!file || !grant) return;
-          change(() =>
-            fetch('/v1/sessions/' + session.id + '/sources', {
-              method: 'POST',
-              headers: {
-                'Content-Type': file.type,
-                'Idempotency-Key': uploadId.current,
-                'X-Footage-Grant': 'private-owner',
-              },
-              body: file,
-            }),
-          );
-        }}
-      >
-        <label>
-          Video file
-          <input
-            disabled={fieldsDisabled}
-            type="file"
-            accept="video/mp4,video/webm"
-            required
-            onChange={(e) => {
-              setFile(e.target.files[0]);
-              uploadId.current = crypto.randomUUID();
-            }}
-          />
-        </label>
-        <p className="meta">MP4 or WebM, up to 32 MiB in this build.</p>
-        <label className="check">
-          <input
-            type="checkbox"
-            disabled={fieldsDisabled}
-            checked={grant}
-            onChange={(e) => setGrant(e.target.checked)}
-          />
-          I have permission to store and review this footage privately.
-        </label>
-        <button className="primary" disabled={busy || !file || !grant || file.size > 32 * 1024 * 1024}>
-          {busy ? 'Saving…' : 'Add private clip'}
-        </button>
-      </form>
-      {message && (
-        <p className="error" role="alert">
-          {message}
-        </p>
-      )}
+      <RecordingUpload sessionId={session.id} owner={owner} />
     </section>
   );
   return (
@@ -193,7 +143,7 @@ export default function Editor({ session, initialSource }) {
             <PrivateFilm
               ref={video}
               tabIndex={0}
-              onKeyDown={transport}
+              onKeyDownCapture={transport}
               aria-describedby="transport-help"
               key={source}
               className="session-film"
@@ -297,6 +247,11 @@ export default function Editor({ session, initialSource }) {
           </>
         ) : (
           <p className="muted">Add a private recording to start reviewing this session.</p>
+        )}
+        {message && (
+          <p className="error" role="alert">
+            {message}
+          </p>
         )}
         <form
           onSubmit={(e) => {

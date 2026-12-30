@@ -13,6 +13,7 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 page.setDefaultTimeout(25000);
+const ownerEmail = 'guided-' + randomUUID() + '@example.test';
 const question = 'Which movement would you choose?';
 async function next(label) {
   await page.goto('/app');
@@ -24,7 +25,7 @@ async function next(label) {
 }
 try {
   await page.goto('/app');
-  await login(page, 'guided-' + randomUUID() + '@example.test', config.storage);
+  await login(page, ownerEmail, config.storage);
   await page.waitForURL('**/app');
   assert.equal(await page.locator('.continue-task').count(), 0);
   await page.getByLabel('Session title').fill('First training session');
@@ -40,6 +41,10 @@ try {
   await next('Mark a decision point');
   const forward = page.getByRole('button', { name: 'Next frame' });
   await forward.click({ timeout: 60000 });
+  await page.getByLabel('Private session recording').focus();
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForFunction(() => parseFloat(document.querySelector('output').textContent) === 0);
+  await page.keyboard.press('ArrowRight');
   const timestamp = page.getByLabel('Selected timestamp');
   await page.waitForFunction(() => parseFloat(document.querySelector('output').textContent) > 0);
   const first = await timestamp.textContent();
@@ -59,7 +64,41 @@ try {
   await page.getByLabel('Decision question').fill(question);
   await page.getByLabel('Neutral choices').fill('Turn inside\nPlay wide');
   await page.getByLabel('What happened next?').fill('The pass went wide.');
+  const authorUrl = page.url();
+  await page.reload();
+  await page.getByText('Draft restored in this tab.').waitFor();
+  assert.equal(await page.getByLabel('Decision question').inputValue(), question);
+  assert.equal(await page.getByLabel('Neutral choices').inputValue(), 'Turn inside\nPlay wide');
+  await page.goto('/app');
+  await page.goBack();
+  await page.getByText('Draft restored in this tab.').waitFor();
+  await page.request.post('/v1/auth/signout');
+  await page.goto('/login');
+  await login(page, 'second-' + randomUUID() + '@example.test', config.storage);
+  await page.waitForURL('**/app');
+  await page.goto(authorUrl);
+  assert.equal(await page.getByLabel('Decision question').count(), 0);
+  await page.request.post('/v1/auth/signout');
+  await page.goto('/login');
+  await login(page, ownerEmail, config.storage);
+  await page.waitForURL('**/app');
+  await page.goto(authorUrl);
+  await page.getByText('Draft restored in this tab.').waitFor();
+  await page.getByLabel('Neutral choices').fill('Turn inside\nturn inside');
   await page.getByLabel('I checked the approach').check();
+  await page.getByRole('button', { name: 'Publish and rehearse' }).click();
+  await page.getByText('Give each choice a different action.', { exact: false }).waitFor();
+  await page.getByLabel('Neutral choices').fill('Turn inside\nPlay wide');
+  const end = page.getByLabel('Reveal ends (seconds)');
+  const originalEnd = await end.inputValue();
+  await end.fill(String(cut));
+  await page.getByRole('button', { name: 'Publish and rehearse' }).click();
+  assert.equal(await end.getAttribute('aria-invalid'), 'true');
+  await end.fill(originalEnd);
+  await page.route('**/v1/lessons', (route) => route.fulfill({ status: 503, body: '{}' }), { times: 1 });
+  await page.getByRole('button', { name: 'Publish and rehearse' }).click();
+  await page.getByText('Publication did not finish.', { exact: false }).waitFor();
+  assert.equal(await page.getByLabel('Decision question').inputValue(), question);
   await page.getByRole('button', { name: 'Publish and rehearse' }).click();
   await page.waitForURL('**/app/studio/*');
   await next('Open the decision');
@@ -70,8 +109,21 @@ try {
   await page.getByText('The pass went wide.').waitFor();
   await next('Add your reflection');
   await page.getByLabel('Your reflection').fill('Check for the wide runner.');
+  await page.reload();
+  await page.getByText('Draft restored in this tab.').waitFor();
+  assert.equal(await page.getByLabel('Your reflection').inputValue(), 'Check for the wide runner.');
   await page.getByRole('button', { name: 'Save reflection' }).click();
   await page.getByRole('link', { name: 'Take a cue to training' }).waitFor();
+  assert.equal(
+    await page.evaluate(() =>
+      Object.keys(sessionStorage).some(
+        (k) =>
+          k.startsWith('blindside.reflection.') ||
+          (k.startsWith('blindside.author.') && !k.endsWith('.selection')),
+      ),
+    ),
+    false,
+  );
   await next('Save a training cue');
   assert.equal(await page.getByLabel('Related decision').inputValue(), lessonId);
   await page.getByLabel('What will you try?').fill('Scan before the pass');
@@ -81,20 +133,20 @@ try {
   await page.goto('/app');
   await page.getByRole('heading', { name: 'Your sessions' }).waitFor();
   assert.equal(await page.locator('.continue-task').count(), 0);
-  for(const title of ['Tuesday drills','Friday match']){
+  for (const title of ['Tuesday drills', 'Friday match']) {
     await page.getByLabel('Session title').fill(title);
-    await page.getByRole('button',{name:'Create session'}).click();
-    await page.getByRole('heading',{name:title}).waitFor();
+    await page.getByRole('button', { name: 'Create session' }).click();
+    await page.getByRole('heading', { name: title }).waitFor();
     await page.goto('/app');
-    await page.locator('.continue-task').getByRole('heading',{name:title}).waitFor();
+    await page.locator('.continue-task').getByRole('heading', { name: title }).waitFor();
   }
-  await page.getByRole('link',{name:'Tuesday drills'}).click();
-  await page.getByRole('heading',{name:'Tuesday drills',exact:true}).waitFor();
+  await page.getByRole('link', { name: 'Tuesday drills' }).click();
+  await page.getByRole('heading', { name: 'Tuesday drills', exact: true }).waitFor();
   await page.getByLabel('Session title').fill('Tuesday follow-up');
-  await page.getByRole('button',{name:'Save title'}).click();
-  await page.getByRole('heading',{name:'Tuesday follow-up'}).waitFor();
+  await page.getByRole('button', { name: 'Save title' }).click();
+  await page.getByRole('heading', { name: 'Tuesday follow-up' }).waitFor();
   await page.goto('/app');
-  await page.locator('.continue-task').getByRole('heading',{name:'Tuesday follow-up'}).waitFor();
+  await page.locator('.continue-task').getByRole('heading', { name: 'Tuesday follow-up' }).waitFor();
   console.log(
     'Passed phone-width frame stepping, guided publication, persisted resume stages and linked field cue.',
   );

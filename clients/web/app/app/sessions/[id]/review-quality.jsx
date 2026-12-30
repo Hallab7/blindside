@@ -61,6 +61,11 @@ export default function ReviewQuality({ source, smallClip, onFrames }) {
   }, [source, request, onFrames]);
   return (
     <>
+      {indexed && (
+        <p className="meta" role="status">
+          Source frames ready. Use Previous frame and Next frame to choose the moment.
+        </p>
+      )}
       {!indexed && (
         <div className="frame-status">
           <span role="status">

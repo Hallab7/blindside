@@ -1,5 +1,8 @@
 import '@fontsource-variable/inter-tight/wght.css';
 import './style.css';
+import './home.css';
+import './notebook.css';
+import './player.css';
 import SiteFrame from './site-frame';
 
 export const metadata = {

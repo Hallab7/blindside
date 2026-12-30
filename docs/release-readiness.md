@@ -20,3 +20,7 @@ Run the browser journey against the verification profile with `node --env-file=.
 ## Field evaluation
 
 Use permission-cleared adult footage. Two observers independently record the common event, time in both sources and uncertainty before examining the mapping. Retain disagreement and the single-angle fallback. For the player study, observe the first unassisted choice, a real coaching discussion and whether the player returns for a different decision after field practice. Record the denominator and interval for each result. No field outcomes or retention rates have been measured.
+
+### First-session observation
+
+Give three first-time players the same task on separate notebooks: “Find a decision in your own clip and save one thing to try at your next match.” Let each player choose the moment, publish a rehearsal, watch the outcome and save a cue. Avoid coaching them through the controls. Record whether they finish independently, where they pause or ask for help, and whether they find their work again after leaving the page. Ask each player to explain the cue in their own words. Record a separate keyboard-only pass covering frame stepping, marking, publication errors and reflection. The browser regression exercises these interactions. Independent observations are still pending.

@@ -67,10 +67,12 @@ To show a selected clip on the home page without sign-in, follow [the showcase s
 
 Inside a session, **Import a full recording** accepts a private MP4, MOV or WebM up to 20 GiB and 180 minutes. Select the same file after a pause to resume verified 4 MiB parts. The service inspects the assembled movie before attaching it. The timeline supports separate period clocks, attacking direction, marker correction and undo. Camera capture in a supported browser retains local fragments for later import.
 
-**Prepare review copies** queues silent 360p and 720p previews and a source-frame timestamp index. FFmpeg is required on the service host. The worker uses the packaged FFprobe on Windows and the system ffprobe on other hosts. `BLINDSIDE_FFPROBE` can select a compatible system installation. Reopening review media checks the current source grant. Unfinished uploads expire after 48 hours of inactivity.
+In **Add a recording**, select the original once. The form shows its size and offers **Import full recording** for larger files. To resume after leaving the page, select the same original again. Short clips prepare source frames automatically. For larger files, **Prepare source frames** starts the index and silent 360p and 720p previews. Frame controls become available as soon as the index is ready. FFmpeg is required on the service host. The worker uses the packaged FFprobe on Windows and the system ffprobe on other hosts. `BLINDSIDE_FFPROBE` can select a compatible system installation. Reopening review media checks the current source grant. Unfinished uploads expire after 48 hours of inactivity.
 
 ## Android and browser handoff
 
 Start the same verification service and an Android emulator with an English system UI. Set `ANDROID_HOME` to the SDK directory. Build the verification APK with `:app:assembleVerificationDebug` and install it with `adb -s emulator-5554 install -r clients/android/app/build/outputs/apk/verification/debug/app-verification-debug.apk`. Set `BLINDSIDE_EMULATOR` if the emulator has a different serial.
 
 Run `python tests/native/android-journey.py`. It starts with an empty verification app, imports the generated recording through Downloads, then reopens the same session in Chromium. The test expires its own synthetic Android device session in the local verification database and checks draft recovery and team switching.
+
+Decision questions, choices, timings and unsaved notebook reflections are saved in the current browser tab. Return with the same account and recording to restore a draft. Confirm the outcome-clue check again after a reload. Publishing the decision or saving the reflection clears its draft.

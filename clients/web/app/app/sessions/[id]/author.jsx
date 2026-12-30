@@ -1,20 +1,82 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { useTabDraft } from '../../../../lib/use-tab-draft';
+import { decisionErrors } from '../../../../lib/decision-fields';
 import Link from 'next/link';
 import PrivateFilm from '../../private-film';
 
-export default function Author({ session, maps, reviews, versions, marked }) {
+export default function Author(props) {
+  const { owner, session, marked } = props;
+  const prefix = 'blindside.author.' + owner + '.' + session.id;
+  const selection = useTabDraft(prefix + '.selection');
+  const sourceId =
+    marked?.sourceId ||
+    session.sources.find((s) => s.id === selection.fields.source)?.id ||
+    session.sources[0]?.id;
+  if (!sourceId || !selection.ready) return null;
+  const editor = (
+    <AuthorForm
+      {...props}
+      key={sourceId + ':' + (marked?.id || 'full')}
+      sourceId={sourceId}
+      changeSource={(id) => selection.update('source', id)}
+      draftKey={prefix + '.' + sourceId + '.' + (marked?.id || 'full')}
+    />
+  );
+  return marked ? (
+    editor
+  ) : (
+    <details>
+      <summary>Author a decision</summary>
+      {editor}
+    </details>
+  );
+}
+
+function AuthorForm({ session, maps, reviews, versions, marked, owner, sourceId, changeSource, draftKey }) {
+  const draft = useTabDraft(draftKey);
+  const [errors, setErrors] = useState({});
+  function field(name, fallback = '') {
+    return {
+      name,
+      value: draft.fields[name] ?? fallback,
+      disabled: !draft.ready || busy,
+      'aria-invalid': errors[name] ? true : undefined,
+      'aria-describedby': errors[name] ? 'issue-' + name : undefined,
+      onChange: (e) => {
+        draft.update(name, e.target.value);
+        setErrors({});
+        setMessage('');
+      },
+    };
+  }
+  function invalid(event) {
+    const input = event.target;
+    if (!input.name) return;
+    setErrors((previous) => ({ ...previous, [input.name]: input.validationMessage }));
+  }
+  function issue(name) {
+    return (
+      errors[name] && (
+        <span className="field-error" id={'issue-' + name}>
+          {errors[name]}
+        </span>
+      )
+    );
+  }
+
   const [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false);
   const [duration, setDuration] = useState(null);
   const preview = useRef(null);
-  const pending = useRef(null);
+
   useEffect(() => {
     if (Number.isFinite(preview.current?.duration)) setDuration(Math.floor(preview.current.duration * 1000));
   }, [marked?.id]);
   if (!session.sources.length) return null;
   async function save(event) {
     event.preventDefault();
+    if (busy || !draft.ready) return;
     const d = new FormData(event.currentTarget);
     const input = {
       sourceId: d.get('source'),
@@ -40,22 +102,46 @@ export default function Author({ session, maps, reviews, versions, marked }) {
       reviewedPrompt: d.has('neutral'),
     };
     if (d.get('due')) input.dueAt = new Date(d.get('due')).toISOString();
+    const issues = decisionErrors(input);
+    setErrors(issues);
+    setMessage('');
+    const first = Object.keys(issues)[0];
+    if (first) {
+      event.currentTarget.elements.namedItem(first)?.focus();
+      return;
+    }
     const key = JSON.stringify(input);
-    if (pending.current?.key !== key) pending.current = { key, id: crypto.randomUUID() };
+    const receipt =
+      draft.fields.publication?.key === key ? draft.fields.publication : { key, id: crypto.randomUUID() };
+    draft.update('publication', receipt);
     setBusy(true);
     try {
       const response = await fetch('/v1/lessons', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...input, id: pending.current.id }),
+        headers: { 'Content-Type': 'application/json', 'X-Expected-Account': owner },
+        body: JSON.stringify({ ...input, id: receipt.id }),
       });
-      if (!response.ok)
+      if (!response.ok) {
+        const reason = {
+          401: 'Sign in again to publish this decision.',
+          404: 'The recording or a selected grant is no longer available. Reopen the session and check its audience.',
+          409: 'The session or alignment changed. Review the latest version before publishing.',
+          400: 'Check the selected clip range, grants and alignment before publishing.',
+          422: 'This clip range could not be prepared. Adjust the range or try another recording.',
+        };
         throw new Error(
-          'Publication failed. Check the range, time units, source permissions and any selected alignment.',
+          reason[response.status] || 'Publication did not finish. Retry when the connection returns.',
         );
-      location.assign('/app/studio/' + (await response.json()).id);
+      }
+      const { id } = await response.json();
+      draft.clear();
+      location.assign('/app/studio/' + id);
     } catch (error) {
-      setMessage(error.message);
+      setMessage(
+        error instanceof TypeError
+          ? 'Could not reach the service. Check the connection and retry publishing.'
+          : error.message,
+      );
     } finally {
       setBusy(false);
     }
@@ -75,26 +161,29 @@ export default function Author({ session, maps, reviews, versions, marked }) {
             from.
           </p>
         </header>
-        <form onSubmit={save}>
+        <form onInvalid={invalid} onSubmit={save}>
           <input type="hidden" name="source" value={source.id} />
           <input type="hidden" name="criterion" value="" />
           <input type="hidden" name="cut" value={cut} />
           <label>
             Decision question
             <input
-              name="question"
+              {...field('question')}
               maxLength={240}
               required
               placeholder="What would you do as the ball arrives?"
             />
+            {issue('question')}
           </label>
           <label>
             Neutral choices, one per line
-            <textarea name="options" rows={3} required />
+            <textarea {...field('options')} rows={3} required />
+            {issue('options')}
           </label>
           <label>
             What happened next?
-            <textarea name="outcome" maxLength={1500} required />
+            <textarea {...field('outcome')} maxLength={1500} required />
+            {issue('outcome')}
           </label>
           <details>
             <summary>Preview the clip range</summary>
@@ -125,26 +214,26 @@ export default function Author({ session, maps, reviews, versions, marked }) {
               <label>
                 Approach starts (seconds)
                 <input
-                  name="start"
+                  {...field('start', Math.max(0, cutMs - 4000) / 1000)}
                   type="number"
                   min={0}
                   max={(cutMs - 1) / 1000}
                   step=".001"
-                  defaultValue={Math.max(0, cutMs - 4000) / 1000}
                   required
                 />
+                {issue('start')}
               </label>
               <label>
                 Reveal ends (seconds)
                 <input
-                  name="end"
+                  {...field('end', Math.min(duration, cutMs + 4000) / 1000)}
                   type="number"
                   min={(cutMs + 1) / 1000}
                   max={duration / 1000}
                   step=".001"
-                  defaultValue={Math.min(duration, cutMs + 4000) / 1000}
                   required
                 />
+                {issue('end')}
               </label>
             </div>
           )}
@@ -162,7 +251,10 @@ export default function Author({ session, maps, reviews, versions, marked }) {
             <input type="checkbox" name="neutral" required />I checked the approach and choices for outcome
             clues.
           </label>
-          <button className="primary" disabled={busy || !valid}>
+          <p className="draft-status" role="status">
+            {draft.notice}
+          </p>
+          <button className="primary" disabled={!draft.ready || busy || !valid}>
             {busy ? 'Preparing decision…' : 'Publish and rehearse'}
           </button>
           {message && <p role="alert">{message}</p>}
@@ -171,110 +263,121 @@ export default function Author({ session, maps, reviews, versions, marked }) {
     );
   }
   return (
-    <details>
-      <summary>Author a decision</summary>
-      <form className="card stack" onSubmit={save}>
-        <label>
-          Approach recording
-          <select name="source">
-            {session.sources.map((s, i) => (
-              <option key={s.id} value={s.id}>
-                Recording {i + 1}
+    <form className="card stack" onInvalid={invalid} onSubmit={save}>
+      <label>
+        Approach recording
+        <select
+          name="source"
+          disabled={busy || !draft.ready}
+          value={sourceId}
+          onChange={(e) => changeSource(e.target.value)}
+        >
+          {session.sources.map((s, i) => (
+            <option key={s.id} value={s.id}>
+              Recording {i + 1}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Audience
+        <select {...field('review')}>
+          <option value="">Personal rehearsal</option>
+          {reviews.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.title} · named recipients
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Paired reveal
+        <select {...field('map')}>
+          <option value="">Single camera</option>
+          {maps
+            .filter((v) => v.result.verified)
+            .map((v) => (
+              <option key={v.id} value={v.id}>
+                Verified alignment · revision {v.revision}
               </option>
             ))}
-          </select>
-        </label>
+        </select>
+      </label>
+      {reviews.length > 0 && (
         <label>
-          Audience
-          <select name="review">
-            <option value="">Personal rehearsal</option>
+          Second camera grant for a paired team decision
+          <select {...field('reviewB')}>
+            <option value="">No second team grant</option>
             {reviews.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.title} · named recipients
+                {r.title}
               </option>
             ))}
           </select>
+          {issue('reviewB')}
         </label>
-        <label>
-          Paired reveal
-          <select name="map">
-            <option value="">Single camera</option>
-            {maps
-              .filter((v) => v.result.verified)
-              .map((v) => (
-                <option key={v.id} value={v.id}>
-                  Verified alignment · revision {v.revision}
-                </option>
-              ))}
-          </select>
+      )}
+      <label>
+        Version of
+        <select {...field('previous')}>
+          <option value="">New decision</option>
+          {versions.map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.question} · v{v.version}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p>
+        Enter seconds on the selected recording. For a team review, use seconds within the shared clip. The
+        approach ends immediately before the cut.
+      </p>
+      {[
+        ['start', 'Approach starts'],
+        ['cut', 'Reveal starts'],
+        ['end', 'Reveal ends'],
+      ].map(([name, label]) => (
+        <label key={name}>
+          {label} (seconds)
+          <input {...field(name)} type="number" min="0" step=".001" required />
+          {issue(name)}
         </label>
-        {reviews.length > 0 && (
-          <label>
-            Second camera grant for a paired team decision
-            <select name="reviewB">
-              <option value="">No second team grant</option>
-              {reviews.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label>
-          Version of
-          <select name="previous">
-            <option value="">New decision</option>
-            {versions.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.question} · v{v.version}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p>
-          Enter seconds on the selected recording. For a team review, use seconds within the shared clip. The
-          approach ends immediately before the cut.
-        </p>
-        {[
-          ['start', 'Approach starts'],
-          ['cut', 'Reveal starts'],
-          ['end', 'Reveal ends'],
-        ].map(([name, label]) => (
-          <label key={name}>
-            {label} (seconds)
-            <input name={name} type="number" min="0" step=".001" required />
-          </label>
-        ))}
-        <label>
-          Assignment due time (optional, local time)
-          <input name="due" type="datetime-local" />
-        </label>
-        <label>
-          Decision question
-          <input name="question" maxLength={240} required />
-        </label>
-        <label>
-          Neutral choices, one per line
-          <textarea name="options" rows="4" required />
-        </label>
-        <label>
-          Optional coach rubric (one accepted choice per line)
-          <textarea name="criterion" rows="2" maxLength={600} />
-        </label>
-        <label>
-          What happened next?
-          <textarea name="outcome" rows="3" maxLength={1500} required />
-        </label>
-        <label>
-          <input type="checkbox" name="neutral" required /> I checked the approach and choices for outcome
-          clues.
-        </label>
-        <button className="primary" disabled={busy}>
-          {busy ? 'Preparing decision…' : 'Publish decision'}
-        </button>
-        <p role="status">{message}</p>
-      </form>
-    </details>
+      ))}
+      <label>
+        Assignment due time (optional, local time)
+        <input {...field('due')} type="datetime-local" />
+      </label>
+      <label>
+        Decision question
+        <input {...field('question')} maxLength={240} required />
+        {issue('question')}
+      </label>
+      <label>
+        Neutral choices, one per line
+        <textarea {...field('options')} rows="4" required />
+        {issue('options')}
+      </label>
+      <label>
+        Optional coach rubric (one accepted choice per line)
+        <textarea {...field('criterion')} rows="2" maxLength={600} />
+        {issue('criterion')}
+      </label>
+      <label>
+        What happened next?
+        <textarea {...field('outcome')} rows="3" maxLength={1500} required />
+        {issue('outcome')}
+      </label>
+      <label>
+        <input type="checkbox" name="neutral" required /> I checked the approach and choices for outcome
+        clues.
+      </label>
+      <p className="draft-status" role="status">
+        {draft.notice}
+      </p>
+      <button className="primary" disabled={!draft.ready || busy}>
+        {busy ? 'Preparing decision…' : 'Publish decision'}
+      </button>
+      <p role="status">{message}</p>
+    </form>
   );
 }

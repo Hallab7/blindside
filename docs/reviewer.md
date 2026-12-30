@@ -1,6 +1,6 @@
 # Reviewer exercise
 
-The local home page plays the featured match recording before sign-in. **Try the decision exercise** opens the approach, asks the reviewer to commit a choice, then reveals the continuation from that same recording. The current clip includes broadcast replays. It supplies one source clock.
+On the local homepage, choose **Try the decision**, then **Start exercise** to watch the approach and commit to a choice before the reveal. **Watch full replay** plays the entire featured recording without signing in. The current clip includes broadcast replays. It supplies one source clock.
 
 ## Select a recording
 

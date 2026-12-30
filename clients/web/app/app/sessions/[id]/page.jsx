@@ -41,7 +41,12 @@ export default async function SessionPage({ params, searchParams }) {
         <a href="#sharing">Sharing</a>
       </nav>
       <section id="recordings">
-        <Editor key={selectedSource} session={session} initialSource={selectedSource} />
+        <Editor
+          owner={actor.accountId}
+          key={selectedSource}
+          session={session}
+          initialSource={selectedSource}
+        />
       </section>
       <section id="timeline" className="session-group">
         <MatchControls sessionId={id} owner={actor.accountId} initial={timeline} />
@@ -51,6 +56,7 @@ export default async function SessionPage({ params, searchParams }) {
         <h2>Decision tools</h2>
         <Author
           key={marked?.id ?? 'full'}
+          owner={actor.accountId}
           marked={marked}
           session={session}
           maps={maps}

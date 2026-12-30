@@ -2,10 +2,18 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import PrivateFilm from '../../private-film';
+import { useTabDraft } from '../../../../lib/use-tab-draft';
 import DrawingHistory from './drawing-history';
 
-export default function Player({ lesson, initial, checkpoint, apiBase = '/v1', notebook = false }) {
-  const [reflected,setReflected] = useState(Boolean(lesson.reflection?.trim()));
+export default function Player({ lesson, initial, checkpoint, apiBase = '/v1', notebook = false, account }) {
+  const [reflected, setReflected] = useState(Boolean(lesson.reflection?.trim()));
+  const draft = useTabDraft(
+    notebook && lesson.attemptId
+      ? 'blindside.reflection.' + account + '.' + lesson.id + '.' + lesson.attemptId
+      : null,
+  );
+  const [savedReflection, setSavedReflection] = useState(lesson.reflection || '');
+  const reflection = draft.fields.text ?? savedReflection;
   const [resume, setResume] = useState(checkpoint);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -28,7 +36,10 @@ export default function Player({ lesson, initial, checkpoint, apiBase = '/v1', n
     try {
       const response = await fetch(root + '/' + url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(account ? { 'X-Expected-Account': account } : {}),
+        },
         body: JSON.stringify(data),
       });
       if (!response.ok)
@@ -66,12 +77,21 @@ export default function Player({ lesson, initial, checkpoint, apiBase = '/v1', n
   return (
     <div className="workspace-grid player-grid">
       <section className="stack">
-        <div className="phase-line"><strong>{lesson.attemptId ? 'Replay the outcome' : lesson.author ? 'Author rehearsal' : 'Watch the approach'}</strong><span>Version {lesson.version}</span></div>
+        <div className="phase-line">
+          <strong>
+            {lesson.attemptId
+              ? 'Replay the outcome'
+              : lesson.author
+                ? 'Author rehearsal'
+                : 'Watch the approach'}
+          </strong>
+          <span>Version {lesson.version}</span>
+        </div>
         <div className="decision-video" style={{ position: 'relative', lineHeight: 0 }}>
           <PrivateFilm
             key={phase}
             ref={video}
-            aria-label={lesson.attemptId ? "Outcome footage" : "Approach footage"}
+            aria-label={lesson.attemptId ? 'Outcome footage' : 'Approach footage'}
             controls
             playsInline
             style={{ width: '100%', height: 'auto' }}
@@ -184,9 +204,7 @@ export default function Player({ lesson, initial, checkpoint, apiBase = '/v1', n
                           max="100"
                           value={coordinates[i]}
                           onChange={(e) =>
-                            setCoordinates((old) =>
-                              old.map((value, j) => (i === j ? e.target.value : value)),
-                            )
+                            setCoordinates((old) => old.map((value, j) => (i === j ? e.target.value : value)))
                           }
                         />
                       </label>
@@ -196,13 +214,10 @@ export default function Player({ lesson, initial, checkpoint, apiBase = '/v1', n
                       disabled={
                         points.length >= 512 ||
                         coordinates.some(
-                          (n) =>
-                            n === '' || !Number.isFinite(Number(n)) || Number(n) < 0 || Number(n) > 100,
+                          (n) => n === '' || !Number.isFinite(Number(n)) || Number(n) < 0 || Number(n) > 100,
                         )
                       }
-                      onClick={() =>
-                        setPoints((old) => [...old, coordinates.map((n) => Number(n) / 100)])
-                      }
+                      onClick={() => setPoints((old) => [...old, coordinates.map((n) => Number(n) / 100)])}
                     >
                       Add point
                     </button>
@@ -284,20 +299,42 @@ export default function Player({ lesson, initial, checkpoint, apiBase = '/v1', n
             <p>{lesson.response.reason}</p>
             <h2>What happened</h2>
             <p>{lesson.outcome}</p>
-            <form id="reflection"
+            <form
+              id="reflection"
               onSubmit={(e) => {
                 e.preventDefault();
-                write('reflection', { text: new FormData(e.currentTarget).get('text') }, () => {setReflected(true);setMessage('Reflection saved.');},
-                );
+                write('reflection', { text: reflection }, () => {
+                  setSavedReflection(reflection);
+                  draft.clear();
+                  setReflected(true);
+                  setMessage('Reflection saved.');
+                });
               }}
             >
               <label>
                 Your reflection
-                <textarea name="text" defaultValue={lesson.reflection} maxLength={2400} required />
+                <textarea
+                  name="text"
+                  disabled={busy || !draft.ready}
+                  value={reflection}
+                  onChange={(e) => {
+                    draft.update('text', e.target.value);
+                    setMessage('');
+                  }}
+                  maxLength={2400}
+                  required
+                />
               </label>
-              <button disabled={busy || !ready}>Save reflection</button>
+              <p role="status" className="draft-status">
+                {draft.notice}
+              </p>
+              <button disabled={busy || !ready || !draft.ready}>Save reflection</button>
             </form>
-            {reflected && notebook && <Link className="primary" href={'/app/practice?lesson='+lesson.id+'#new-cue'}>Take a cue to training</Link>}
+            {reflected && notebook && (
+              <Link className="primary" href={'/app/practice?lesson=' + lesson.id + '#new-cue'}>
+                Take a cue to training
+              </Link>
+            )}
             {lesson.author && (
               <>
                 <a href={root + '/export'} download>

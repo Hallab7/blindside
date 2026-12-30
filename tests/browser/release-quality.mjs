@@ -36,6 +36,8 @@ try{
   await page.getByRole('tabpanel').getByRole('link',{name:'Read the coach guide'}).waitFor();
   await page.setViewportSize({width:320,height:720});
   const roleTabs = page.getByRole('tablist', {name:'Your role'});
+  const sectionHeading = page.getByRole('heading', {name:'Find your role.'});
+  assert.equal((await roleTabs.boundingBox()).width, (await sectionHeading.boundingBox()).width);
   for (const name of ['Camera contributor', 'Player', 'Coach']) {
     await page.keyboard.press('ArrowRight');
     const selected = roleTabs.getByRole('tab', {name, selected:true});
@@ -51,10 +53,15 @@ try{
     const boxes = await roleTabs.getByRole('tab').evaluateAll(tabs =>
       tabs.map(tab => {
         const {top,left,right,width} = tab.getBoundingClientRect();
-        return {top,left,right,width};
+        return {top,left,right,width,selected:tab.getAttribute('aria-selected') === 'true'};
       })
     );
     assert.ok(boxes.every(box => box.top === boxes[0].top && box.width >= 44));
+    const inactive = boxes.filter(box => !box.selected);
+    assert.ok(Math.abs(inactive[0].width - inactive[1].width) <= 1);
+    const group = await roleTabs.boundingBox();
+    assert.ok(Math.abs(boxes[0].left - group.x - 4) <= 1);
+    assert.ok(Math.abs(group.x + group.width - boxes.at(-1).right - 4) <= 1);
     assert.ok(boxes[0].left >= 0 && boxes.at(-1).right <= 320);
   }
   await page.setViewportSize({width:520,height:720});

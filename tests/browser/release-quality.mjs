@@ -35,6 +35,24 @@ try{
   assert.equal(await page.getByRole('tab',{name:'Coach',exact:true}).getAttribute('aria-selected'),'true');
   await page.getByRole('tabpanel').getByRole('link',{name:'Read the coach guide'}).waitFor();
   await page.setViewportSize({width:320,height:720});
+  const roleTabs = page.getByRole('tablist', {name:'Your role'});
+  for (const name of ['Camera contributor', 'Player', 'Coach']) {
+    await page.keyboard.press('ArrowRight');
+    const selected = roleTabs.getByRole('tab', {name, selected:true});
+    assert.ok(await selected.getByText(name, {exact:true}).isVisible());
+    assert.equal(await roleTabs.locator('button span:visible').count(), 1);
+    const boxes = await roleTabs.getByRole('tab').evaluateAll(tabs =>
+      tabs.map(tab => {
+        const {top,left,right,width} = tab.getBoundingClientRect();
+        return {top,left,right,width};
+      })
+    );
+    assert.ok(boxes.every(box => box.top === boxes[0].top && box.width >= 44));
+    assert.ok(boxes[0].left >= 0 && boxes.at(-1).right <= 320);
+  }
+  await page.setViewportSize({width:520,height:720});
+  assert.equal(await roleTabs.locator('button span:visible').count(), 3);
+  await page.setViewportSize({width:320,height:720});
   await page.getByRole('button',{name:'Open main menu'}).click();
   await page.getByRole('dialog').getByRole('link',{name:'How it works'}).click();
   await page.waitForURL('**/how-it-works');

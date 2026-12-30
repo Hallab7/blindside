@@ -151,6 +151,7 @@
   }
 }
 .spaces {
+  container-type: inline-size;
   padding-bottom: clamp(56px, 8vw, 128px);
 }
 .spaces h2 {
@@ -301,16 +302,33 @@
   top: -12%;
 }
 @media (max-width: 639px) {
-  .role-tabs,
   .role-panel {
     grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+@container (max-width: 36rem) {
+  .role-tabs {
+    display: flex;
   }
   .role-tabs button {
-    justify-content: start;
-    padding-inline: 16px;
+    flex: 1 0 auto;
+    width: auto;
+    min-width: 44px;
+    padding-inline: 6px;
+    gap: 6px;
   }
-  .role-panel {
-    gap: 24px;
+}
+@container (max-width: 23rem) {
+  .role-tabs button[aria-selected='false'] span {
+    display: none;
+  }
+  .role-tabs button[aria-selected='true'] {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .role-tabs svg {
+    flex: none;
   }
 }
 .match-layout {

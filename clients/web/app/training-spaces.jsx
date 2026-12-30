@@ -90,6 +90,7 @@ export default function TrainingSpaces() {
             key={label}
             role="tab"
             id={'role-' + i}
+            aria-label={label}
             aria-selected={index === i}
             tabIndex={index === i ? 0 : -1}
             aria-controls="role-panel"
@@ -99,8 +100,8 @@ export default function TrainingSpaces() {
             onKeyDown={onKey}
             onClick={() => setIndex(i)}
           >
-            <Icon size={20} />
-            {label}
+            <Icon size={20} aria-hidden="true" />
+            <span>{label}</span>
           </button>
         ))}
       </div>

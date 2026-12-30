@@ -32,9 +32,9 @@ try {
     viewport: { width: 390, height: 844 },
   });
   const p = await context.newPage();
-  await p.goto('/app');
+  await p.goto('/notebook');
   await login(p, 'import-' + randomUUID() + '@example.test', config.storage);
-  await p.waitForURL('**/app');
+  await p.waitForURL('**/notebook');
   await p.getByLabel('Session title').fill('Full recording handoff');
   await p.getByRole('button', { name: 'Create session' }).click();
   const panel = p.locator('.upload-panel');

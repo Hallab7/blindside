@@ -40,20 +40,6 @@ const pages = {
       ],
     ],
   },
-  download: {
-    title: 'Use Blindside',
-    intro: 'Open the web notebook in a browser connected to your Blindside service.',
-    sections: [
-      [
-        'iPhone and iPad',
-        'The native projects target iOS and iPadOS 17 or later. Development and verification builds are available from source. Public store and TestFlight distribution are pending.',
-      ],
-      [
-        'Android',
-        'The native project targets Android 10 and later. A verification APK can be built from source. Public Play distribution is pending.',
-      ],
-    ],
-  },
   privacy: {
     title: 'Privacy and footage',
     intro:

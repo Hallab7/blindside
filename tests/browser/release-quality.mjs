@@ -11,9 +11,18 @@ if(config.profile!=='verification')throw new Error('Use the isolated verificatio
 const browser=await chromium.launch(),context=await browser.newContext({baseURL:'http://127.0.0.1:'+config.port});
 const page=await context.newPage(),metrics=[],findings=[];
 try{
+  for (const [legacy, canonical] of [
+    ['/download', '/notebook'],
+    ['/app', '/notebook'],
+    ['/app/library?filter=recent', '/notebook/library?filter=recent'],
+  ]) {
+    const response = await context.request.get(legacy, { maxRedirects: 0 });
+    assert.equal(response.status(), 308);
+    assert.equal(new URL(response.headers().location, response.url()).href, new URL(canonical, response.url()).href);
+  }
   for(const width of [390,1280]){
     await page.setViewportSize({width,height:900});
-    for(const path of ['/','/how-it-works','/download','/support','/login']){
+    for(const path of ['/','/how-it-works','/coaches','/support','/login']){
       const start=performance.now();
       await page.goto(path);await page.locator('main h1').waitFor();metrics.push({width,path,milliseconds:Math.round(performance.now()-start)});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' overflows');
@@ -30,10 +39,10 @@ try{
   await page.getByRole('dialog').getByRole('link',{name:'How it works'}).click();
   await page.waitForURL('**/how-it-works');
   assert.equal(await page.getByRole('dialog').count(),0);
-  await page.goto('/app/library');
-  await page.waitForURL(url => url.pathname==='/login' && url.searchParams.get('next')==='/app/library');
+  await page.goto('/notebook/library');
+  await page.waitForURL(url => url.pathname==='/login' && url.searchParams.get('next')==='/notebook/library');
   await login(page,'quality'+randomUUID().replaceAll('-','')+'@example.test',config.storage);
-  await page.waitForURL('**/app/library');
+  await page.waitForURL('**/notebook/library');
   const advanced=page.getByText('Filter recordings',{exact:true});
   assert.equal(await page.getByLabel('Saved search name').isVisible(),false);
   await advanced.click();
@@ -46,11 +55,10 @@ try{
   await page.keyboard.press('Escape');
   assert.ok(await toggle.evaluate(button=>document.activeElement===button));
   await page.setViewportSize({width:1280,height:900});
-  await page.getByRole('button',{name:'Collapse notebook navigation'}).click();
   await page.getByRole('navigation',{name:'Notebook',exact:true}).getByRole('link',{name:'Field practice'}).click();
-  await page.waitForURL('**/app/practice');
-  await page.getByRole('button',{name:'Expand notebook navigation'}).click();
-  for(const path of ['/','/support','/app','/app/preparation','/app/practice','/app/schedule','/app/account','/app/library','/app/teams','/app/studio','/app/contributions']){
+  await page.waitForURL('**/notebook/practice');
+  assert.equal(await page.getByRole('navigation',{name:'Notebook',exact:true}).getByRole('link',{name:'Field practice'}).getAttribute('aria-current'),'page');
+  for(const path of ['/','/support','/notebook','/notebook/preparation','/notebook/practice','/notebook/schedule','/notebook/account','/notebook/library','/notebook/teams','/notebook/studio','/notebook/contributions']){
     await page.setViewportSize({width:390,height:844});
     await page.goto(path);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' overflows on mobile');

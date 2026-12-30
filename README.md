@@ -8,11 +8,11 @@ Blindside is designed for players who can borrow a teammate’s phone, film a tr
 
 **Project state · In development**
 
-The local PostgreSQL application supports scoped camera contributions, resumable match imports, alignment checks, versioned decisions, field practice and offline rehearsal. SwiftUI and Android Compose clients connect to the same service. See [local development](docs/development.md) for setup and [release readiness](docs/release-readiness.md) for verified behavior and open work.
+The local PostgreSQL application supports scoped camera contributions, resumable match imports, alignment checks, versioned decisions, field practice and offline rehearsal. Open the website in a desktop, tablet or phone browser. The public home page leads directly to the private notebook. See [local development](docs/development.md) for setup and [release readiness](docs/release-readiness.md) for verified behavior and open work.
 
 The [implementation and verification record](docs/implementation-record.md) tracks all sixteen milestones. The [reviewer exercise](docs/reviewer.md) uses the selected match footage for a resettable decision in a separate local database.
 
-The [Milestone 1 verification record](docs/verification.md) identifies which journeys passed on the web, Android emulator and Apple simulators, and which hardware checks are still open.
+The [Milestone 1 verification record](docs/verification.md) records the first verified browser and service journeys.
 
 ## What a week looks like
 
@@ -20,11 +20,11 @@ The [Milestone 1 verification record](docs/verification.md) identifies which jou
 | --- | --- |
 | Sunday at five-a-side | Two teammates record from opposite sides. A coach marks the moment just before the pass. |
 | On the way home | The player sees one short approach, commits to a choice and unlocks both views. The initial answer stays intact. |
-| Monday | On iPad the coach marks a run over the far camera. The player accepts a cue to check the weak side before receiving. |
+| Monday | In the browser the coach marks a run over the far camera. The player accepts a cue to check the weak side before receiving. |
 | Thursday | A different clip tests the same cue. The phone has a downloaded review for the trip to training. |
 | Next Sunday | The player records whether they tried it, links a new moment and decides with the coach what to keep practicing. |
 
-The player owns the personal notebook. Contributors can hand over footage without seeing the notebook. Coaches see explicitly shared work. Independent use includes installed iPhone, dedicated iPadOS and Android clients and a complete signed-in web application alongside the public website.
+The player owns the personal notebook. Contributors can hand over footage without seeing the notebook. Coaches see explicitly shared work. Open **My sessions** to use the notebook, film library, decision studio and practice schedule in the same website.
 
 ## Product handbook
 

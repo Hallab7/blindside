@@ -1291,8 +1291,7 @@
           "client": {
             "type": "string",
             "enum": [
-              "web",
-              "native"
+              "web"
             ]
           }
         }
@@ -1312,9 +1311,6 @@
           "deviceId": {
             "type": "string",
             "format": "uuid"
-          },
-          "token": {
-            "type": "string"
           }
         }
       },

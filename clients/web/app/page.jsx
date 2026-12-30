@@ -44,7 +44,7 @@ export default function Home() {
               Pause your match footage before the pass. Choose your next move, then watch the play unfold.
             </p>
             <div className="hero-actions">
-              <Link className="primary" href="/app">
+              <Link className="primary" href="/notebook">
                 Start a session <ArrowRight size={18} />
               </Link>
               <a className="method-link" href="#method">

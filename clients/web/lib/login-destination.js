@@ -1,9 +1,10 @@
 const pages = new Set([
-  '/join', '/app', '/app/account', '/app/contributions', '/app/library', '/app/practice',
-  '/app/preparation', '/app/schedule', '/app/studio', '/app/teams',
+  '/join', '/notebook', '/notebook/account', '/notebook/contributions', '/notebook/library', '/notebook/practice',
+  '/notebook/preparation', '/notebook/schedule', '/notebook/studio', '/notebook/teams',
 ]);
-const detail = /^\/app\/(?:sessions|studio)\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+const detail = /^\/notebook\/(?:sessions|studio)\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
 export function loginDestination(path) {
-  return typeof path === 'string' && (pages.has(path) || detail.test(path)) ? path : '/app';
+  if (typeof path === 'string') path = path.replace(/^\/app(?=\/|$)/, '/notebook');
+  return typeof path === 'string' && (pages.has(path) || detail.test(path)) ? path : '/notebook';
 }

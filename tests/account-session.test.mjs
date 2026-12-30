@@ -66,14 +66,18 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
     const challenge = await (await call('auth/challenges', 'POST', { email: mail })).json();
     const message = messages.get(challenge.challengeId);
     assert.equal(message.email, mail);
-    const data = { ...challenge, code: message.code, deviceLabel: label, client: 'native' };
+    const data = { ...challenge, code: message.code, deviceLabel: label };
     const confirmed = await call('auth/confirm', 'POST', data);
     assert.equal(confirmed.status, 200);
     assert.equal((await call('auth/confirm', 'POST', data)).status, 401);
-    return confirmed.json();
+    const identity = await confirmed.json();
+    assert.equal(identity.token, undefined);
+    const cookie = confirmed.headers.getSetCookie().find(value => value.startsWith('blindside_verification='));
+    assert.ok(cookie);
+    return { ...identity, token: cookie.split(';')[0].slice('blindside_verification='.length) };
   }
-  const phone = await enter(email, 'Phone');
-  const second = await enter(email, 'iPad');
+  const phone = await enter(email, 'Mobile browser');
+  const second = await enter(email, 'Desktop browser');
   assert.equal(phone.accountId, second.accountId);
   const other = await enter('two@example.test', 'Web');
   const teamCommand = {name:'Sunday squad',operationId:randomUUID()};

@@ -12,14 +12,10 @@ Deepgram uses a separate, explicit owner approval for a single audio note. A cal
 
 ## Notifications
 
-A user enables alerts per installation and event class. The service observes quiet hours, one primary device with optional mirrors, event cancellation and prior delivery receipts. Remote copy is generic. An accepted provider receipt is recorded as sent. Inbox acknowledgment is a separate action.
+A user enables alerts per browser and event class. The service observes quiet hours, one primary device with optional mirrors, event cancellation and prior delivery receipts. Remote copy is generic. An accepted provider receipt is recorded as sent. Inbox acknowledgment is a separate action.
 
 | Transport | Service configuration |
 | --- | --- |
 | Web Push | `BLINDSIDE_VAPID_PUBLIC`, `BLINDSIDE_VAPID_PRIVATE`, `BLINDSIDE_VAPID_SUBJECT`. Production requires a secure browser origin. |
-| APNs | `BLINDSIDE_APNS_KEY_FILE`, `BLINDSIDE_APNS_KEY_ID`, `BLINDSIDE_APNS_TEAM`, comma-separated `BLINDSIDE_APNS_TOPICS`. Sandbox is the default. A distribution environment can set `BLINDSIDE_APNS_PRODUCTION=1`. |
-| FCM | `BLINDSIDE_FCM_PROJECT` and an authorized Google application credential file through `GOOGLE_APPLICATION_CREDENTIALS`. |
 
-The native schedule screen registers the installation after the player picks event classes, quiet hours and a primary device. The Apple pilot target includes a push entitlement. Configure its matching App ID and provisioning profile before signing. For a sandbox pilot, use the development entitlement and sandbox service endpoint together. For Android, supply the matching Firebase Android app resources in the flavor source set (including `google_app_id`, `google_api_key`, `project_id` and `gcm_defaultSenderId`). The local builds use the inbox and OS-scheduled timer reminders without these resources.
-
-Live partner and remote notification receipts remain open. [Apple registration](https://developer.apple.com/documentation/uikit/uiapplication/registerforremotenotifications()) · [Android client setup](https://firebase.google.com/docs/cloud-messaging/android/client)
+Enable browser alerts in **Schedule and inbox** after choosing event classes, a time zone and quiet hours. Live Web Push delivery and partner receipts require a configured environment.

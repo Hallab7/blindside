@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Clapperboard, RotateCcw } from 'lucide-react';
-import Player from '../app/studio/[id]/player';
+import Player from '../notebook/studio/[id]/player';
 export default function Trial({ apiBase }) {
   const [available, setAvailable] = useState(null),
     [lesson, setLesson] = useState(null),
@@ -45,7 +45,7 @@ export default function Trial({ apiBase }) {
     <>
       {available === false ? (
         <p className="notice">
-          This server has no sample exercise. <a href="/app">Open your notebook</a> to practice with your
+          This server has no sample exercise. <a href="/notebook">Open your notebook</a> to practice with your
           footage.
         </p>
       ) : (

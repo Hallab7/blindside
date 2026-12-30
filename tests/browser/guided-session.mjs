@@ -16,7 +16,7 @@ page.setDefaultTimeout(25000);
 const ownerEmail = 'guided-' + randomUUID() + '@example.test';
 const question = 'Which movement would you choose?';
 async function next(label) {
-  await page.goto('/app');
+  await page.goto('/notebook');
   const card = page.locator('.continue-task');
   const link = card.getByRole('link', { name: label });
   const destination = await link.getAttribute('href');
@@ -24,9 +24,9 @@ async function next(label) {
   await page.waitForURL(new URL(destination, page.url()).href);
 }
 try {
-  await page.goto('/app');
+  await page.goto('/notebook');
   await login(page, ownerEmail, config.storage);
-  await page.waitForURL('**/app');
+  await page.waitForURL('**/notebook');
   assert.equal(await page.locator('.continue-task').count(), 0);
   await page.getByLabel('Session title').fill('First training session');
   await page.getByRole('button', { name: 'Create session' }).click();
@@ -69,19 +69,19 @@ try {
   await page.getByText('Draft restored in this tab.').waitFor();
   assert.equal(await page.getByLabel('Decision question').inputValue(), question);
   assert.equal(await page.getByLabel('Neutral choices').inputValue(), 'Turn inside\nPlay wide');
-  await page.goto('/app');
+  await page.goto('/notebook');
   await page.goBack();
   await page.getByText('Draft restored in this tab.').waitFor();
   await page.request.post('/v1/auth/signout');
   await page.goto('/login');
   await login(page, 'second-' + randomUUID() + '@example.test', config.storage);
-  await page.waitForURL('**/app');
+  await page.waitForURL('**/notebook');
   await page.goto(authorUrl);
   assert.equal(await page.getByLabel('Decision question').count(), 0);
   await page.request.post('/v1/auth/signout');
   await page.goto('/login');
   await login(page, ownerEmail, config.storage);
-  await page.waitForURL('**/app');
+  await page.waitForURL('**/notebook');
   await page.goto(authorUrl);
   await page.getByText('Draft restored in this tab.').waitFor();
   await page.getByLabel('Neutral choices').fill('Turn inside\nturn inside');
@@ -100,7 +100,7 @@ try {
   await page.getByText('Publication did not finish.', { exact: false }).waitFor();
   assert.equal(await page.getByLabel('Decision question').inputValue(), question);
   await page.getByRole('button', { name: 'Publish and rehearse' }).click();
-  await page.waitForURL('**/app/studio/*');
+  await page.waitForURL('**/notebook/studio/*');
   await next('Open the decision');
   assert.equal(await page.getByText('The pass went wide.').count(), 0);
   const lessonId = new URL(page.url()).pathname.split('/').at(-1);
@@ -130,14 +130,14 @@ try {
   await page.getByLabel('Practice date').fill('2027-01-10T10:00');
   await page.getByRole('button', { name: 'Save practice cue' }).click();
   await page.getByRole('heading', { name: 'Scan before the pass' }).waitFor();
-  await page.goto('/app');
+  await page.goto('/notebook');
   await page.getByRole('heading', { name: 'Your sessions' }).waitFor();
   assert.equal(await page.locator('.continue-task').count(), 0);
   for (const title of ['Tuesday drills', 'Friday match']) {
     await page.getByLabel('Session title').fill(title);
     await page.getByRole('button', { name: 'Create session' }).click();
     await page.getByRole('heading', { name: title }).waitFor();
-    await page.goto('/app');
+    await page.goto('/notebook');
     await page.locator('.continue-task').getByRole('heading', { name: title }).waitFor();
   }
   await page.getByRole('link', { name: 'Tuesday drills' }).click();
@@ -145,7 +145,7 @@ try {
   await page.getByLabel('Session title').fill('Tuesday follow-up');
   await page.getByRole('button', { name: 'Save title' }).click();
   await page.getByRole('heading', { name: 'Tuesday follow-up' }).waitFor();
-  await page.goto('/app');
+  await page.goto('/notebook');
   await page.locator('.continue-task').getByRole('heading', { name: 'Tuesday follow-up' }).waitFor();
   console.log(
     'Passed phone-width frame stepping, guided publication, persisted resume stages and linked field cue.',

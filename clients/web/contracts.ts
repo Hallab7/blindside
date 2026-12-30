@@ -97,13 +97,12 @@ export interface ConfirmDeviceRequest {
   challengeId: string;
   code: string;
   deviceLabel: string;
-  client?: "web" | "native";
+  client?: "web";
 }
 
 export interface DeviceAuthorization {
   accountId: string;
   deviceId: string;
-  token?: string;
 }
 
 export interface AccountIdentity {

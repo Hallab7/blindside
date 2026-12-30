@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import ShowcasePlayer from './showcase-player';
-import PrivateFilm from './app/private-film';
+import PrivateFilm from './notebook/private-film';
 
 // This optional selection lives in the local service environment. Media and
 // metadata still go through the same owner-scoped review routes as the editor.
@@ -50,7 +50,7 @@ export async function ProjectFilm() {
         src={'/v1/review-jobs/' + id + '/720.mp4'}
       />
       <figcaption>
-        <Link href={'/app/sessions/' + review.sessionId}>Open this session</Link>
+        <Link href={'/notebook/sessions/' + review.sessionId}>Open this session</Link>
         <span>{Math.round(review.durationMs / 1000)} s</span>
       </figcaption>
     </figure>

@@ -7,11 +7,11 @@ export function readForPage(destination) {
   return path => privateRead(path, destination);
 }
 
-export async function privateRead(path, destination = '/app') {
+export async function privateRead(path, destination = '/notebook') {
   const name = 'blindside_' + process.env.BLINDSIDE_ENV;
   const token = (await cookies()).get(name)?.value;
   const next = loginDestination(destination);
-  const login = next === '/app' ? '/login' : '/login?next=' + encodeURIComponent(next);
+  const login = next === '/notebook' ? '/login' : '/login?next=' + encodeURIComponent(next);
   if (!token) redirect(login);
   const response = await fetch('http://127.0.0.1:' + process.env.BLINDSIDE_PORT + '/v1/' + path, {
     cache: 'no-store',

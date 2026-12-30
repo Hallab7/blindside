@@ -97,7 +97,6 @@ export function applicationApi({ pool, config, deliver, origin }) {
         const input = await readJson(req);
         const device = await confirmCode(pool, input);
         if (!device) throw new RequestProblem('unauthenticated', 401);
-        if (input.client === 'native') return send(200, device);
         res.setHeader('Set-Cookie', sessionCookie(device.token, 30 * 86400));
         return send(200, { accountId: device.accountId, deviceId: device.deviceId });
       }

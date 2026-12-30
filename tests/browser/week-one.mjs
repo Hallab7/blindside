@@ -20,7 +20,7 @@ const page = await context.newPage();
 const output = resolve('.local/browser-evidence',engine);
 await mkdir(output, { recursive: true });
 try {
-  for(const path of ['how-it-works','coaches','download','privacy','terms','accessibility','support']){
+  for(const path of ['how-it-works','coaches','privacy','terms','accessibility','support']){
     await page.goto('/'+path);assert.equal(await page.locator('main h1').count(),1);
   }
   await page.getByLabel('What happened?').fill('Synthetic nonmember withdrawal exercise');
@@ -35,12 +35,12 @@ try {
   await page.waitForURL('**/login');
   const email = 'web-' + randomUUID() + '@example.test';
   await login(page,email,config.storage);
-  await page.waitForURL('**/app');
+  await page.waitForURL('**/notebook');
   await page.getByLabel('Session title').fill('Sunday fixture');
   await page.reload();
   await page.waitForFunction(()=>document.querySelector('input[placeholder="Sunday five-a-side"]')?.value==='Sunday fixture');
   await page.getByRole('button', { name: 'Create session' }).click();
-  await page.waitForURL('**/app/sessions/*');
+  await page.waitForURL('**/notebook/sessions/*');
   const privateUrl = page.url();
   await page.reload();
   await page.getByRole('heading', { name: 'Sunday fixture' }).waitFor();
@@ -79,7 +79,7 @@ try {
   await invited.waitForURL('**/join');
   await invited.getByRole('button',{name:'Accept invitation'}).click();
   await invited.getByText('You are registered as a contributor for this session.').waitFor();
-  const protectedResponse = await invited.request.get(privateUrl.replace('/app/sessions/','/v1/sessions/'));
+  const protectedResponse = await invited.request.get(privateUrl.replace('/notebook/sessions/','/v1/sessions/'));
   assert.equal(protectedResponse.status(),404);
   await invited.getByRole('link',{name:'Review filming terms and submit your camera angle'}).click();
   await invited.getByLabel('Your video').setInputFiles('tests/fixtures/training-pass.mp4');
@@ -104,7 +104,7 @@ try {
   await page.getByText('Contribution status · withdrawn').waitFor();
   await guest.close();
   await page.getByRole('link', { name: '← My sessions' }).click();
-  await page.waitForURL('**/app');
+  await page.waitForURL('**/notebook');
   await page.getByRole('heading', { name: 'New session' }).waitFor();
   async function signOut() {
     await page.getByText('Signed-in devices').click();
@@ -118,13 +118,13 @@ try {
   assert.equal(await page.getByRole('heading', { name: 'Thursday return' }).count(), 0);
   await page.goto('/login');
   await login(page, guestEmail, config.storage);
-  await page.waitForURL('**/app');
+  await page.waitForURL('**/notebook');
   const title = page.getByLabel('Session title');
   assert.equal(await title.inputValue(), '');
   await title.fill('Contributor draft');
   await signOut();
   await login(page, email, config.storage);
-  await page.waitForURL('**/app');
+  await page.waitForURL('**/notebook');
   await page.waitForFunction(() => document.querySelector('input[placeholder="Sunday five-a-side"]')?.value === 'Unsent private note');
   await page.goto(privateUrl);
   await page.getByText('Author a decision',{exact:true}).click();
@@ -136,7 +136,7 @@ try {
   await page.getByLabel('Reveal ends (seconds)').fill('4');
   await page.getByLabel('I checked the approach').check();
   await page.getByRole('button',{name:'Publish decision'}).click();
-  await page.waitForURL('**/app/studio/*');
+  await page.waitForURL('**/notebook/studio/*');
   const lessonPath=page.url();
   assert.equal(await page.getByText('The wide runner reached the ball.').count(),0);
   await page.getByRole('radio',{name:'Wide left'}).check();
@@ -176,7 +176,7 @@ try {
   await page.getByRole('button',{name:'Sync reflection'}).click();
   assert.equal((await syncResponse).status(),200);
   await page.getByText('Reflection synced.').waitFor();
-  await page.goto('/app/practice');
+  await page.goto('/notebook/practice');
   await page.getByLabel('What will you try?').fill('Check the far shoulder');
   await page.getByLabel('Related decision').selectOption(lessonPath.split('/').at(-1));
   await page.getByLabel('Practice date').fill('2027-01-10T10:00');

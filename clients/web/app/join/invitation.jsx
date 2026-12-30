@@ -43,7 +43,7 @@ export default function Invitation() {
       )}
       {!id && <p>Open the invitation link from the organizer.</p>}
       {message && <p role="status">{message}</p>}
-      {accepted && <a href="/app/contributions">Review filming terms and submit your camera angle</a>}
+      {accepted && <a href="/notebook/contributions">Review filming terms and submit your camera angle</a>}
     </div>
   );
 }

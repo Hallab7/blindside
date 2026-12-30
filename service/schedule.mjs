@@ -188,7 +188,7 @@ export async function scheduleHome(pool, actor) {
       upcoming ? 'N01' : 'N10',
       s.series + '/' + s.ordinal + '/' + s.revision,
       s.label,
-      '/app/schedule',
+      '/notebook/schedule',
       new Date(instant + (upcoming ? -60 : 30) * 60000),
     );
   }
@@ -197,59 +197,59 @@ export async function scheduleHome(pool, actor) {
     [owner, actor.deviceId],
   );
   const destinations = {
-    N03: ['Transfer needs attention', '/app/library'],
+    N03: ['Transfer needs attention', '/notebook/library'],
     N11: ['Review offline download', '/offline/index.html'],
-    N12: ['Personal export prepared', '/app/account'],
+    N12: ['Personal export prepared', '/notebook/account'],
   };
   for (const event of local.rows) add(event.kind, event.entity, ...destinations[event.kind]);
   const queries = [
     [
       'N02',
       'Team invitation',
-      '/app/teams',
+      '/notebook/teams',
       'SELECT id FROM team_offers WHERE email=(SELECT email FROM accounts WHERE id=$1) AND expires_at>now()',
     ],
     [
       'N03',
       'Unfinished match upload',
-      '/app',
+      '/notebook',
       "SELECT session_id AS id FROM original_uploads WHERE owner_id=$1 AND source_id IS NULL AND updated_at<now()-interval '5 minutes'",
     ],
     [
       'N04',
       'Camera alignment needs review',
-      '/app',
+      '/notebook',
       `SELECT DISTINCT ON(m.period_id,m.source_a,m.source_b) m.id,m.result FROM angle_maps m JOIN sessions s ON m.session_id=s.id WHERE s.owner_id=$1 ORDER BY m.period_id,m.source_a,m.source_b,m.revision DESC`,
     ],
     [
       'N05',
       'Preparation is ready',
-      '/app/preparation',
+      '/notebook/preparation',
       "SELECT last_run::text AS id FROM preparation_settings WHERE owner_id=$1 AND enabled AND state='ready'",
     ],
     [
       'N07',
       'Coach discussion updated',
-      '/app/studio',
+      '/notebook/studio',
       `SELECT m.id FROM coach_messages m JOIN lessons l ON l.id=m.lesson_id JOIN lesson_audience r ON r.lesson_id=l.id AND r.account_id=m.player_id
       JOIN lesson_responses a ON a.lesson_id=m.lesson_id AND a.account_id=m.player_id WHERE m.player_id=$1 AND m.author_id<>$1 AND a.share AND NOT a.muted AND NOT m.resolved`,
     ],
     [
       'N08',
       'Field practice is due',
-      '/app/practice',
+      '/notebook/practice',
       "SELECT id FROM practice_cues WHERE player_id=$1 AND NOT retired AND due_at BETWEEN now()-interval '1 day' AND now()",
     ],
     [
       'N12',
       'Partner delivery updated',
-      '/app/preparation',
+      '/notebook/preparation',
       "SELECT id FROM partner_jobs WHERE owner_id=$1 AND provider='box'",
     ],
     [
       'N13',
       'Signed-in device',
-      '/app',
+      '/notebook',
       'SELECT id FROM device_sessions WHERE account_id=$1 AND expires_at>now()',
     ],
   ];
@@ -263,9 +263,9 @@ export async function scheduleHome(pool, actor) {
   );
   for (const lesson of await lessonsFor(pool, owner))
     if (!lesson.author && !lesson.attemptId)
-      add('N06', lesson.id, 'Decision assigned', '/app/studio/' + lesson.id, lesson.dueAt ?? undefined);
+      add('N06', lesson.id, 'Decision assigned', '/notebook/studio/' + lesson.id, lesson.dueAt ?? undefined);
   const active = await timer(pool, actor);
-  if (active.state !== 'idle') add('N09', active.revision, 'Interval ' + active.state, '/app/schedule');
+  if (active.state !== 'idle') add('N09', active.revision, 'Interval ' + active.state, '/notebook/schedule');
   const actions = (
     await pool.query(
       'SELECT event_key FROM inbox_actions WHERE owner_id=$1 AND (read OR snoozed_until>now())',

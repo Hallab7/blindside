@@ -6,15 +6,12 @@ import {
   ArrowRight,
   BookOpen,
   CalendarDays,
-  ChevronRight,
   CircleUserRound,
   Clapperboard,
   Film,
   Library,
   Menu,
   NotebookPen,
-  PanelLeftClose,
-  PanelLeftOpen,
   Send,
   Target,
   Users,
@@ -24,28 +21,27 @@ import {
 const publicLinks = [
   ['/how-it-works', 'How it works'],
   ['/coaches', 'For coaches'],
-  ['/download', 'Get the app'],
 ];
 const groups = [
   {
     title: 'Notebook',
     items: [
-      ['/app', 'My sessions', BookOpen],
-      ['/app/library', 'Film library', Library],
-      ['/app/studio', 'Decision studio', Clapperboard],
-      ['/app/practice', 'Field practice', Target],
-      ['/app/preparation', 'Preparation', NotebookPen],
-      ['/app/schedule', 'Schedule and inbox', CalendarDays],
+      ['/notebook', 'My sessions', BookOpen],
+      ['/notebook/library', 'Film library', Library],
+      ['/notebook/studio', 'Decision studio', Clapperboard],
+      ['/notebook/practice', 'Field practice', Target],
+      ['/notebook/preparation', 'Preparation', NotebookPen],
+      ['/notebook/schedule', 'Schedule and inbox', CalendarDays],
     ],
   },
   {
     title: 'Team',
     items: [
-      ['/app/teams', 'Teams and invitations', Users],
-      ['/app/contributions', 'My camera contributions', Send],
+      ['/notebook/teams', 'Teams and invitations', Users],
+      ['/notebook/contributions', 'My camera contributions', Send],
     ],
   },
-  { title: 'Account', items: [['/app/account', 'Account and storage', CircleUserRound]] },
+  { title: 'Account', items: [['/notebook/account', 'Account and storage', CircleUserRound]] },
 ];
 
 function Brand() {
@@ -126,13 +122,13 @@ function PublicBar({ path }) {
         <nav className="desktop-nav" aria-label="Main">
           {links}
         </nav>
-        <Link className="nav-cta" href="/app">
+        <Link className="nav-cta" href="/notebook">
           My sessions <ArrowRight size={16} />
         </Link>
         <Drawer key={path} label="main menu">
           <nav aria-label="Main">
             {links}
-            <Link href="/app">
+            <Link href="/notebook">
               My sessions <ArrowRight size={16} />
             </Link>
           </nav>
@@ -178,20 +174,18 @@ function Footer() {
   );
 }
 
-function NotebookLinks({ path }) {
+function NotebookLinks({ path, sections, label, className }) {
   return (
-    <nav aria-label="Notebook">
-      {groups.map(({ title, items }) => (
+    <nav aria-label={label} className={className}>
+      {sections.map(({ title, items }) => (
         <div className="nav-group" key={title}>
-          <p>{title}</p>
-          {items.map(([href, label, Icon]) => {
-            const active =
-              path === href ||
-              (href === '/app' ? path.startsWith('/app/sessions/') : path.startsWith(href + '/'));
+          {items.map(([href, name, Icon]) => {
+            const active = path === href ||
+              (href === '/notebook' ? path.startsWith('/notebook/sessions/') : path.startsWith(href + '/'));
             return (
-              <Link key={href} href={href} title={label} aria-current={active ? 'page' : undefined}>
-                <Icon size={18} />
-                <span>{label}</span>
+              <Link key={href} href={href} aria-current={active ? 'page' : undefined}>
+                <Icon size={17} aria-hidden="true" />
+                {name}
               </Link>
             );
           })}
@@ -202,42 +196,29 @@ function NotebookLinks({ path }) {
 }
 
 function NotebookFrame({ path, children }) {
-  const [collapsed, setCollapsed] = useState(false);
-  const section =
-    groups
-      .flatMap((group) => group.items)
-      .find(([href]) => href === path || (href !== '/app' && path.startsWith(href + '/')))?.[1] ?? 'Session';
   return (
-    <div className={'notebook-frame dark' + (collapsed ? ' compact' : '')}>
-      <aside className="rail">
-        <Brand />
-        <NotebookLinks path={path} />
-      </aside>
-      <div className="notebook-body">
-        <header className="notebook-bar">
-          <button
-            className="icon-btn collapse"
-            aria-label={collapsed ? 'Expand notebook navigation' : 'Collapse notebook navigation'}
-            onClick={() => setCollapsed(!collapsed)}
-          >
-            {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-          </button>
+    <div className="notebook-frame dark">
+      <header className="notebook-header">
+        <div className="shell notebook-masthead">
+          <Brand />
+          <Link href="/notebook" className="notebook-home">Notebook</Link>
+          <NotebookLinks path={path} sections={groups.slice(1)} label="Team and account" className="notebook-tools" />
           <Drawer key={path} label="notebook navigation">
-            <NotebookLinks path={path} />
+            <NotebookLinks path={path} sections={groups} label="Notebook" />
           </Drawer>
-          <span>Notebook</span>
-          <ChevronRight size={14} />
-          <strong>{section}</strong>
-        </header>
-        {children}
-      </div>
+        </div>
+        <div className="notebook-sections">
+          <NotebookLinks path={path} sections={groups.slice(0, 1)} label="Notebook" className="shell" />
+        </div>
+      </header>
+      {children}
     </div>
   );
 }
 
 export default function SiteFrame({ children }) {
   const path = usePathname() ?? '/';
-  if (path === '/app' || path.startsWith('/app/'))
+  if (path === '/notebook' || path.startsWith('/notebook/'))
     return <NotebookFrame path={path}>{children}</NotebookFrame>;
   const utility = ['/login', '/join', '/trial'].includes(path);
   const marketing = [
@@ -270,7 +251,7 @@ export default function SiteFrame({ children }) {
               <Film size={28} />
               <h2>Bring your next match.</h2>
               <p>Choose a moment from your footage and make it your next session.</p>
-              <Link href="/app" className="primary">
+              <Link href="/notebook" className="primary">
                 Open my notebook <ArrowRight size={18} />
               </Link>
             </section>

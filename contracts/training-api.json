@@ -2412,9 +2412,7 @@
                 },
                 "channel": {
                   "enum": [
-                    "web",
-                    "apns",
-                    "fcm"
+                    "web"
                   ]
                 },
                 "target": {

@@ -30,7 +30,7 @@ Assume an editor identifies the independent event in B at 303.3000. The differen
 1. Nia opens on her phone. The received clip has no later frames. She marks the space behind the midfielder and chooses “turn”. She writes “I expect pressure on my right” and submits. The connection drops after the server accepts.
 2. Opening on the web returns the original answer and the current phase. A retry from the phone receives the same accepted receipt. No extra attempt or reminder appears.
 3. Nia chooses “Show the other side”. Both views initially stay paused. She inspects B, plays the action and reads a coach annotation. The saved original still says “turn”. A separate reflection now says “I would set it back if the near defender is this close.”
-4. On iPad Ada draws a dashed route on B. Nia responds privately that the passing lane was screened. They agree to practice checking the far side before receiving. Neither person's note overwrites the other.
+4. In her tablet browser, Ada draws a dashed route on B. Nia responds privately that the passing lane was screened. They agree to practice checking the far side before receiving. Neither person's note overwrites the other.
 5. Before Thursday, the agent finds a different authorized play with similar pressure. It explains why that situation was chosen. Nia saves a rehearsal for the bus, completes it offline, then practices with a teammate and records one opportunity at the next session. Count one first answer, one rehearsal and one field observation separately.
 
 ## Break the fixture

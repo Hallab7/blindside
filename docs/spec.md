@@ -1,6 +1,7 @@
 # Blindside product specification
 
-**Proposed release requirements · 28 December 2026**  
+**Browser release requirements**
+
 [Home](../README.md) · [Clients](platforms.md) · [Media](media.md) · [Coaching](coaching.md) · [Privacy](privacy.md) · [Notifications](notifications.md) · [Service](contracts.md)
 
 ## Product promise
@@ -44,21 +45,21 @@ The same person may be a player in one group and a coach in another. A persisten
 
 A match supports multiple periods, stop-start recordings, warmups, extra time and a penalty series. A side switch changes labels from a chosen period onward. Preserve source coordinates. Coaching examples include a keeper deciding between a short pass and clearance, a defender stepping or holding, and an attacker weighing a cutback. Players can create custom choices. No universal success metric can describe all three.
 
-The release requires independent [installed clients and full web app](platforms.md), multi-angle and single-angle work, offline personal rehearsal, coach collaboration, export, accessible controls and account removal. A public website explains the product. A sample cannot satisfy a signed-in journey. Dedicated watch software, automated identity tracking, live broadcasting, referee decisions, medical advice, youth enrollment and player recruitment rankings are outside this release. Existing watch notification mirroring is covered separately.
+The release requires a [responsive browser notebook](platforms.md), multi-angle and single-angle work, offline personal rehearsal, coach collaboration, export, accessible controls and account removal. A public website explains the product. A sample cannot satisfy a signed-in journey. Dedicated watch software, automated identity tracking, live broadcasting, referee decisions, medical advice, youth enrollment and player recruitment rankings are outside this release. Browser reminders use opt-in Web Push.
 
 ## Acceptance scenarios
 
 | Scenario | Observable finish |
 | --- | --- |
-| One player, no coach | From a blank account on each client, use one original video, answer a self-authored rehearsal, export a personal note and return next week. The second angle is never invented. |
+| One player, no coach | From a blank account in each supported browser, use one original video, answer a self-authored rehearsal, export a personal note and return next week. The second angle is never invented. |
 | Two phones, bad connection | One upload pauses. The other is playable alone. After recovery the same session gains a second synchronized angle without losing its existing lesson. Republishing creates a new version. |
 | Opposite directions | During the second period the right winger appears on the opposite side of the screen. Period labels update. Old strokes stay over the same pixels. |
 | Coach and six players | Assign one lesson to six, revoke one before opening, let four commit, and leave one unstarted. The overview shows those exact counts. Nobody sees another response. |
-| Unseen decision | A new recipient opens on web, answers on phone and compares on iPad. The answer is immutable and the second view only becomes available after the commit. |
+| Unseen decision | A new recipient opens in a desktop browser, answers in a phone browser and compares in a tablet browser. The answer is immutable and the second view only becomes available after the commit. |
 | Offline train ride | Download a permitted rehearsal, answer in airplane mode, restart and resume. Reconnect and reconcile exactly once. A withdrawn pack cannot upload a new attempt. |
 | Personal history | A corrected cue changes future suggestions. A factual annotation remains attributed to its creator. The player can clear memory without losing their own original footage. |
 | Withdrawal | Remove permission for camera B while an export is queued. The export stops, B disappears, a permitted A-only lesson can be reissued and the owner sees the affected items. |
 
 ## Definition of a complete product
 
-Each core client can start with an empty account, create or import real material, author and take a decision, use the agent, manage a team grant, prepare offline practice, act on a reminder, search, export, recover and delete. A player needs no developer credentials. Release requires independent hardware and browser results, measured field synchronization, verified partner calls and a tested restore. Results must identify build, platform, footage rights, test conditions and outstanding limitations.
+A player using a supported browser can start with an empty account, create or import real material, author and take a decision, use the agent, manage a team grant, prepare offline practice, act on a reminder, search, export, recover and delete. A player needs no developer credentials. Release requires independent desktop and mobile browser results, measured field synchronization, verified partner calls and a tested restore. Results must identify build, platform, footage rights, test conditions and outstanding limitations.

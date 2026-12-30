@@ -9,7 +9,7 @@ const spaces = [
     icon: UserRound,
     title: 'Keep your first read.',
     copy: 'Choose your action before the outcome appears. After the replay, save one cue to try at your next training session.',
-    href: '/app/practice',
+    href: '/notebook/practice',
     action: 'Open field practice',
   },
   {
@@ -25,7 +25,7 @@ const spaces = [
     icon: Camera,
     title: 'Bring another angle.',
     copy: 'Accept the organizer’s invitation, review the filming terms and share your recording. You can withdraw your contribution from your notebook.',
-    href: '/app/contributions',
+    href: '/notebook/contributions',
     action: 'View my contributions',
   },
 ];

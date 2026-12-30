@@ -22,7 +22,7 @@ Enforce the intersection of current membership, scope, time range, purpose, phas
 
 ## Identity and safety
 
-Offer verified sign-in and recovery, device list, session revocation, optional platform unlock and sign-out everywhere. Require recent verification for identity changes, sensitive sharing, exports, deletion and owner transfer. Show wrong-account invitations without disclosing a team or clip. Permit a limited guest submission with verified contact and a withdrawal receipt. Rate-limit invitations and recovery. Recovery restores authorized server data after verification. Explain what unsynchronized work may be lost before clearing a device.
+Offer verified sign-in and recovery, device list, session revocation, sign-out everywhere. Require recent verification for identity changes, sensitive sharing, exports, deletion and owner transfer. Show wrong-account invitations without disclosing a team or clip. Permit a limited guest submission with verified contact and a withdrawal receipt. Rate-limit invitations and recovery. Recovery restores authorized server data after verification. Explain what unsynchronized work may be lost before clearing a device.
 
 Disable unsolicited public contact. Allow reports against a clip, invitation or message, mute, block and leave. A report immediately hides the content for the reporter. A disputed recording is quarantined from further processing and distribution pending authorized resolution. Record a case ID, provide a status route and an appeal. Do not require reporter access to other participants. Transfer or archive outstanding squad responsibilities before an owner leaves. Disable outgoing shares immediately on closure.
 
@@ -39,7 +39,7 @@ Disable unsolicited public contact. Allow reports against a clip, invitation or 
 | Diagnostics and audit | Redacted operational logs 14 days. Minimal consent, change and support records 90 days subject to approved policy. Never log payloads or signed links. |
 | Recovery copies | Target a rolling 30-day backup limit. Reapply deletion records before restoring service. Extend only under a reviewed, disclosed obligation. |
 
-These are proposed service limits requiring validation against provider policies and target jurisdictions. Encrypt transport and stored media, scope local secrets to the installation, minimize cached identifiers, hide sensitive app switcher snapshots where supported and separate production from test material. Restrict external indexing to approved text representations. Use no training footage for model improvement by default.
+These are proposed service limits requiring validation against provider policies and target jurisdictions. Encrypt transport and stored media, scope local storage to the browser origin, minimize cached identifiers and separate production from test material. Restrict external indexing to approved text representations. Use no training footage for model improvement by default.
 
 ## Revocation and removal
 

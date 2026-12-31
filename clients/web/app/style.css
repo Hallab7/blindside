@@ -148,6 +148,59 @@ button:disabled {
   display: flex;
   gap: 32px;
 }
+.mast-actions, .watch-demo, .demo-heading, .demo-direct {
+  display: flex;
+  align-items: center;
+}
+.mast-actions { gap: 10px; }
+.watch-demo, .demo-chapters button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #514769;
+  border-radius: 10px;
+}
+.watch-demo {
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  background: #201a32;
+  color: #eee9ff;
+  white-space: nowrap;
+}
+.watch-demo:hover, .demo-chapters button:hover { background: #35294e; }
+.demo-dialog {
+  width: min(980px, calc(100% - 24px));
+  max-height: 92dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #484150;
+  border-radius: 16px;
+  background: #141219;
+  color: #fff;
+  color-scheme: dark;
+  overscroll-behavior: contain;
+}
+.demo-dialog::backdrop { background: rgb(7 5 12 / 84%); }
+.demo-content { padding: clamp(12px, 2vw, 24px); }
+.demo-heading { justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+.demo-heading h2 { font-size: clamp(22px, 3vw, 30px); margin: 0; }
+.demo-content video {
+  display: block;
+  width: 100%;
+  max-height: 60dvh;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: 6px;
+}
+.demo-chapters { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 14px; }
+.demo-chapters button { padding: 7px 10px; background: #211e27; color: #f4f1fa; font-size: 14px; }
+.demo-chapters button[aria-current] { border-color: #ac93ff; background: #362951; }
+.demo-chapters button span { color: #cbb9ff; font-variant-numeric: tabular-nums; }
+.demo-direct { width: fit-content; gap: 6px; color: #d6c8ff; font-size: 14px; }
+@media (max-width: 420px) {
+  .mast .mast-inner, .mast-actions { gap: 6px; }
+  .watch-demo { padding-inline: 9px; font-size: 14px; }
+}
 .mast nav a,
 .drawer nav a {
   color: #bebebe;

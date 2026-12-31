@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import WatchDemo from './watch-demo';
 import {
   ArrowRight,
   BookOpen,
@@ -117,17 +118,20 @@ function PublicBar({ path }) {
         <nav className="desktop-nav" aria-label="Main">
           {links}
         </nav>
-        <Link className="nav-cta" href="/notebook">
-          My sessions <ArrowRight size={16} />
-        </Link>
-        <Drawer key={path} label="main menu">
-          <nav aria-label="Main">
-            {links}
-            <Link href="/notebook">
-              My sessions <ArrowRight size={16} />
-            </Link>
-          </nav>
-        </Drawer>
+        <div className="mast-actions">
+          <WatchDemo key={path} />
+          <Link className="nav-cta" href="/notebook">
+            My sessions <ArrowRight size={16} />
+          </Link>
+          <Drawer key={path} label="main menu">
+            <nav aria-label="Main">
+              {links}
+              <Link href="/notebook">
+                My sessions <ArrowRight size={16} />
+              </Link>
+            </nav>
+          </Drawer>
+        </div>
       </div>
     </header>
   );

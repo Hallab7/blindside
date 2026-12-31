@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import WatchDemo from './watch-demo';
 import {
   ArrowRight,
   BookOpen,
@@ -13,6 +12,7 @@ import {
   Library,
   Menu,
   NotebookPen,
+  Play,
   Send,
   Target,
   Users,
@@ -119,7 +119,9 @@ function PublicBar({ path }) {
           {links}
         </nav>
         <div className="mast-actions">
-          <WatchDemo key={path} />
+          <Link href="/demo" className="watch-demo" aria-current={path === '/demo' ? 'page' : undefined}>
+            <Play size={16} fill="currentColor" aria-hidden="true" /> Watch demo
+          </Link>
           <Link className="nav-cta" href="/notebook">
             My sessions <ArrowRight size={16} />
           </Link>

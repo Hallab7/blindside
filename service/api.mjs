@@ -90,10 +90,9 @@ export function applicationApi({ pool, config, deliver, origin, allowedOrigins =
       }
       if (path === '/v1/showcase' && method === 'GET') return send(200, await showcaseAsset(pool, config, 'info'));
       if (path === '/v1/auth/challenges' && method === 'POST') {
-        return send(
-          202,
-          await requestCode(pool, deliver, await readJson(req), req.socket.remoteAddress ?? 'local'),
-        );
+        const { challengeId, retryAfter } = await requestCode(pool, deliver, await readJson(req), req.socket.remoteAddress ?? 'local');
+        res.setHeader('Retry-After', retryAfter);
+        return send(202, { challengeId });
       }
       if (path === '/v1/auth/confirm' && method === 'POST') {
         const input = await readJson(req);
@@ -303,6 +302,7 @@ export function applicationApi({ pool, config, deliver, origin, allowedOrigins =
       throw new RequestProblem('unavailable', 404);
     } catch (error) {
       if (res.headersSent || res.destroyed) return;
+      if (error instanceof RequestProblem && error.retryAfter) res.setHeader('Retry-After', error.retryAfter);
       if (error instanceof RequestProblem) send(error.status, { code: error.code });
       else send(503, { code: 'unavailable' });
     }

@@ -77,6 +77,28 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
     return { ...identity, token: cookie.split(';')[0].slice('blindside_verification='.length) };
   }
   const phone = await enter(email, 'Mobile browser');
+  const mailScope = 'mail-' + createHash('sha256').update(email).digest('hex');
+  const advanceResendClock = () => pool.query("UPDATE login_limits SET last_request_at = now() - interval '61 seconds' WHERE scope=$1", [mailScope]);
+  const blocked = await call('auth/challenges', 'POST', { email: email.toUpperCase() });
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get('retry-after')) > 0);
+  assert.equal(messages.size, 1);
+  const resendEmail = 'resend@example.test';
+  const resendScope = 'mail-' + createHash('sha256').update(resendEmail).digest('hex');
+  const requestResend = () => call('auth/challenges', 'POST', { email: resendEmail });
+  const simultaneous = await Promise.all([requestResend(), requestResend()]);
+  assert.deepEqual(simultaneous.map(response => response.status).sort(), [202, 429]);
+  assert.equal(messages.size, 2);
+  // Five codes have already been sent in this window and the last cooldown has elapsed.
+  await pool.query("UPDATE login_limits SET hits=5, last_request_at=now()-interval '1 minute' WHERE scope=$1", [resendScope]);
+  const sixth = await requestResend();
+  assert.equal(sixth.status, 202);
+  assert.ok(Number(sixth.headers.get('retry-after')) > 60);
+  assert.equal((await requestResend()).status, 429);
+  assert.equal(messages.size, 3);
+  await pool.query("UPDATE login_limits SET started_at=now()-interval '16 minutes', last_request_at=now()-interval '2 minutes' WHERE scope=$1", [resendScope]);
+  assert.equal((await requestResend()).status, 202);
+  await advanceResendClock();
   const second = await enter(email, 'Desktop browser');
   assert.equal(phone.accountId, second.accountId);
   const other = await enter('two@example.test', 'Web');
@@ -271,6 +293,7 @@ test('enroll, recover, revoke, edit and retrieve a private original recording', 
   assert.equal((await call('me', 'GET', undefined, phone.token)).status, 401);
   assert.equal((await call('auth/signout', 'POST', {}, second.token)).status, 200);
   assert.equal((await call('sessions', 'GET', undefined, second.token)).status, 401);
+  await advanceResendClock();
   const recovered = await enter(email, 'Replacement phone');
   assert.equal((await (await call('sessions', 'GET', undefined, recovered.token)).json())[0].id, id);
   const report=await call('support','POST',{kind:'withdrawal',reference:attached.id,description:'Synthetic nonmember report',email:''});

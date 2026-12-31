@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, FolderOpen, Mail, MailCheck } from 'lucide-react';
 
 export default function Login({ mailDirectory, destination }) {
@@ -8,13 +8,37 @@ export default function Login({ mailDirectory, destination }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
+  const [retryAt, setRetryAt] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  useEffect(() => {
+    if (!retryAt) return;
+    const timer = setInterval(() => {
+      const seconds = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+      setSecondsLeft(seconds);
+      if (!seconds) clearInterval(timer);
+    }, 500);
+    return () => clearInterval(timer);
+  }, [retryAt]);
+  const waitLabel = Math.floor(secondsLeft / 60) + ':' + String(secondsLeft % 60).padStart(2, '0');
   const codeInput = useRef(null);
+  useEffect(() => {
+    try {
+      const pending = JSON.parse(sessionStorage.getItem('blindside.pending-code'));
+      if (pending?.expiresAt > Date.now()) {
+        setEmail(pending.email);
+        setChallenge(pending.id);
+        setRetryAt(pending.retryAt);
+        setSecondsLeft(Math.max(0, Math.ceil((pending.retryAt - Date.now()) / 1000)));
+      }
+    } catch {}
+  }, []);
   const file =
     mailDirectory && challenge
       ? mailDirectory + (mailDirectory.includes('\\') ? '\\' : '/') + challenge + '.json'
       : '';
 
   async function send(confirm, code) {
+    if (!confirm && secondsLeft) return;
     setBusy(true);
     setError('');
     try {
@@ -27,10 +51,17 @@ export default function Login({ mailDirectory, destination }) {
             : { email: email.trim() },
         ),
       });
+      let nextRequestAt;
+      if (!confirm && (response.ok || response.status === 429)) {
+        const seconds = Number(response.headers.get('Retry-After')) || 60;
+        setSecondsLeft(seconds);
+        nextRequestAt = Date.now() + seconds * 1000;
+        setRetryAt(nextRequestAt);
+      }
       if (!response.ok)
         throw new Error(
           response.status === 429
-            ? 'Too many requests. Try again in 15 minutes.'
+            ? 'Please wait before requesting another code.'
             : confirm
               ? 'That code could not be verified. Check the latest message or request a new code.'
               : 'Could not send the code. Check the address and try again.',
@@ -38,6 +69,7 @@ export default function Login({ mailDirectory, destination }) {
       const data = await response.json();
       if (confirm) {
         try {
+          sessionStorage.removeItem('blindside.pending-code');
           localStorage.setItem('blindside.offline-owner', data.accountId);
           localStorage.setItem('blindside.identity-change', crypto.randomUUID());
         } catch {}
@@ -45,6 +77,11 @@ export default function Login({ mailDirectory, destination }) {
       } else {
         setCopied('');
         setChallenge(data.challengeId);
+        try {
+          sessionStorage.setItem('blindside.pending-code', JSON.stringify({
+            id: data.challengeId, email: email.trim(), retryAt: nextRequestAt, expiresAt: Date.now() + 600000,
+          }));
+        } catch {}
       }
     } catch (e) {
       setError(e.message);
@@ -123,8 +160,14 @@ export default function Login({ mailDirectory, destination }) {
               type="email"
               autoComplete="email"
               placeholder="you@example.com"
+              disabled={busy}
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setRetryAt(0);
+                setSecondsLeft(0);
+                setError('');
+              }}
               required
             />
           </label>
@@ -134,21 +177,22 @@ export default function Login({ mailDirectory, destination }) {
             {error}
           </p>
         )}
-        <button className="primary" disabled={busy}>
-          {busy ? 'Please wait…' : challenge ? 'Open my sessions' : 'Get sign-in code'}
+        <button className="primary" disabled={busy || (!challenge && secondsLeft > 0)}>
+          {busy ? 'Please wait…' : challenge ? 'Open my sessions' : secondsLeft ? 'Try again in ' + waitLabel : 'Get sign-in code'}
           <ArrowRight size={16} />
         </button>
       </form>
       {challenge && (
         <div className="auth-links">
-          <button type="button" className="text-btn" disabled={busy} onClick={() => send(false)}>
-            Request a new code
+          <button type="button" className="text-btn" disabled={busy || secondsLeft > 0} onClick={() => send(false)}>
+            {secondsLeft ? 'Request a new code in ' + waitLabel : 'Request a new code'}
           </button>
           <button
             type="button"
             className="text-btn"
             disabled={busy}
             onClick={() => {
+              try { sessionStorage.removeItem('blindside.pending-code'); } catch {}
               setChallenge('');
               setError('');
               setCopied('');

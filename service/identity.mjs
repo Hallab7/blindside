@@ -5,18 +5,27 @@ const digest = (value) => createHash('sha256').update(value).digest();
 const validId = (value) =>
   typeof value === 'string' && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(value);
 
-async function allowed(pool, scope, limit) {
+async function reserveRequest(pool, scope, limit, cooldownSeconds = 0) {
+  const waitSeconds = `GREATEST(0, CEIL(EXTRACT(EPOCH FROM
+    GREATEST(last_request_at + $3 * interval '1 second',
+             CASE WHEN hits >= $2 THEN started_at + interval '15 minutes' END) - now())))::int`;
   const result = await pool.query(
     `
-    INSERT INTO login_limits VALUES ($1, now(), 1)
+    INSERT INTO login_limits (scope, started_at, hits, last_request_at) VALUES ($1, now(), 1, now())
     ON CONFLICT (scope) DO UPDATE SET
       started_at = CASE WHEN login_limits.started_at <= now() - interval '15 minutes' THEN now() ELSE login_limits.started_at END,
-      hits = CASE WHEN login_limits.started_at <= now() - interval '15 minutes' THEN 1 ELSE login_limits.hits + 1 END
-    WHERE login_limits.hits < $2 OR login_limits.started_at <= now() - interval '15 minutes'
-    RETURNING hits`,
-    [scope, limit],
+      hits = CASE WHEN login_limits.started_at <= now() - interval '15 minutes' THEN 1 ELSE login_limits.hits + 1 END,
+      last_request_at = now()
+    WHERE (login_limits.hits < $2 OR login_limits.started_at <= now() - interval '15 minutes')
+      AND ($3 = 0 OR login_limits.last_request_at IS NULL OR login_limits.last_request_at <= now() - $3 * interval '1 second')
+    RETURNING ${waitSeconds} AS wait`,
+    [scope, limit, cooldownSeconds],
   );
-  return result.rowCount === 1;
+  if (result.rowCount) return result.rows[0].wait;
+  const current = await pool.query(`SELECT ${waitSeconds} AS wait FROM login_limits WHERE scope = $1`, [scope, limit, cooldownSeconds]);
+  const error = new RequestProblem('rate_limited', 429);
+  error.retryAfter = Math.max(1, current.rows[0]?.wait ?? 1);
+  throw error;
 }
 
 export async function requestCode(pool, delivery, input, peer) {
@@ -24,10 +33,8 @@ export async function requestCode(pool, delivery, input, peer) {
   if (!/^[^@\s<>,";]+@[^@\s<>,";]+\.[^@\s<>,";]+$/.test(email) || email.length > 254) {
     throw new RequestProblem('invalid_request', 400);
   }
-  if (!(await allowed(pool, 'ip-' + digest(peer).toString('hex'), 60)))
-    throw new RequestProblem('rate_limited', 429);
-  if (!(await allowed(pool, 'mail-' + digest(email).toString('hex'), 6)))
-    throw new RequestProblem('rate_limited', 429);
+  const peerWait = await reserveRequest(pool, 'ip-' + digest(peer).toString('hex'), 60);
+  const emailWait = await reserveRequest(pool, 'mail-' + digest(email).toString('hex'), 6, 60);
   await pool.query("DELETE FROM login_limits WHERE started_at < now() - interval '1 day'");
   await pool.query('DELETE FROM login_challenges WHERE expires_at <= now()');
   const id = randomUUID();
@@ -42,7 +49,7 @@ export async function requestCode(pool, delivery, input, peer) {
     await pool.query('DELETE FROM login_challenges WHERE id = $1', [id]);
     throw new RequestProblem('unavailable', 503);
   }
-  return { challengeId: id };
+  return { challengeId: id, retryAfter: Math.max(peerWait, emailWait) };
 }
 
 export async function confirmCode(pool, input) {

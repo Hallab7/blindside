@@ -470,12 +470,30 @@
         "responses": {
           "202": {
             "description": "Accepted",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds before requesting another code.",
+                "schema": { "type": "integer", "minimum": 1 }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EmailChallengeReceipt"
                 }
               }
+            }
+          },
+          "429": {
+            "description": "Code request limit reached",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until another request is allowed.",
+                "schema": { "type": "integer", "minimum": 1 }
+              }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Problem" } }
             }
           },
           "default": {

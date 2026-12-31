@@ -1,3 +1,8 @@
+import { readFileSync } from 'node:fs';
+
+const logo = readFileSync(new URL('../clients/web/public/brand/blindside-pitch.png', import.meta.url));
+const logoId = 'pitch-logo@blindside';
+
 export function signInEmail(code) {
   // Keep the code in one text node so selecting and copying it preserves every character.
   const htmlCode = code.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -5,6 +10,7 @@ export function signInEmail(code) {
   const expiry = 'This code expires in ten minutes.';
   return {
     subject: 'Your Blindside sign-in code',
+    attachments: [{ filename: 'blindside.png', content: logo, contentType: 'image/png', cid: logoId, contentDisposition: 'inline' }],
     text: `Your Blindside sign-in code\n\n${code}\n\n${instruction} ${expiry}`,
     html: `<!doctype html>
 <html lang="en">
@@ -18,11 +24,7 @@ export function signInEmail(code) {
     <tr><td align="center" style="padding:32px 12px;">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="max-width:480px;border-radius:16px;">
         <tr><td bgcolor="#000000" style="border-radius:16px 16px 0 0;padding:22px 24px;color:#ffffff;font-size:24px;font-weight:700;letter-spacing:-1px;">
-          <span aria-hidden="true" style="display:inline-block;margin-right:6px;font-size:0;line-height:0;transform:skewX(-17deg);">
-            <span style="display:inline-block;width:5px;height:11px;background:#b3a3ff;"></span>
-            <span style="display:inline-block;width:5px;height:16px;margin-left:2px;background:#b3a3ff;"></span>
-            <span style="display:inline-block;width:5px;height:21px;margin-left:2px;background:#b3a3ff;"></span>
-          </span>Blindside
+          <img src="cid:${logoId}" width="150" height="30" alt="Blindside" style="display:block;border:0;color:#ffffff;">
         </td></tr>
         <tr><td style="padding:28px 24px 32px;">
           <h1 style="margin:0 0 10px;font-size:28px;line-height:34px;letter-spacing:-1px;color:#141414;">Your sign-in code</h1>

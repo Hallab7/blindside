@@ -136,36 +136,13 @@ button:disabled {
 }
 .brand {
   display: inline-flex;
-  gap: 9px;
   align-items: center;
-  color: #fff;
-  font-size: 24px;
-  font-weight: 650;
-  letter-spacing: -0.065em;
-  line-height: 1;
-  text-decoration: none;
+  flex-shrink: 0;
 }
-.brand:hover {
-  text-decoration: none;
-}
-.brand-mark {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 21px;
-  transform: skewX(-17deg);
-}
-.brand-mark i {
+.brand img {
   display: block;
-  width: 5px;
-  height: 52%;
-  background: #b3a3ff;
-}
-.brand-mark i:nth-child(2) {
-  height: 76%;
-}
-.brand-mark i:last-child {
-  height: 100%;
+  width: clamp(120px, 32vw, 150px);
+  height: auto;
 }
 .desktop-nav {
   display: flex;

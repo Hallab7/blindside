@@ -47,12 +47,7 @@ const groups = [
 function Brand() {
   return (
     <Link className="brand" href="/" aria-label="Blindside home">
-      <span className="brand-mark" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>
-      Blindside
+      <img src="/brand/blindside-pitch.png" width="150" height="30" alt="Blindside" />
     </Link>
   );
 }

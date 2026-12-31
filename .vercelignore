@@ -1,0 +1,9 @@
+.git
+.local
+.env
+.env.*
+research
+tmp
+AGENTS.md
+node_modules
+clients/web/.next

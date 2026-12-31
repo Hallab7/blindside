@@ -7,7 +7,11 @@ import { validId, listSessions } from './workspace.mjs';
 import { practiceHome } from './practice.mjs';
 import { lessonsFor, lessonDetail } from './lessons.mjs';
 
-export async function recordMarker(storage, marker) {
+export async function recordMarker(storage, marker, db) {
+  if (db) {
+    await db.query('INSERT INTO removal_journal VALUES($1,$2) ON CONFLICT(id) DO UPDATE SET marker=excluded.marker', [marker.id, marker]);
+    return;
+  }
   const dir = join(storage, 'removals');
   await mkdir(dir, { recursive: true, mode: 0o700 });
   const temporary = join(dir, randomUUID() + '.tmp');
@@ -117,7 +121,7 @@ export async function closeAccount(pool, storage, actor, input) {
       ).rowCount,
     };
     validateMarker(marker);
-    await recordMarker(storage, marker);
+    await recordMarker(storage, marker, pool.hostedMedia ? db : null);
     await eraseRows(db, marker);
     return marker;
   });
@@ -131,11 +135,21 @@ export async function rememberWithdrawal(pool, storage, category, id) {
     marker.jobs = (await pool.query('SELECT id FROM review_jobs WHERE source_id=$1', [id])).rows.map(
       (r) => r.id,
     );
-  await recordMarker(storage, marker);
-  await transaction(pool, (db) => eraseRows(db, marker));
+  await transaction(pool, async db => {
+    await recordMarker(storage, marker, pool.hostedMedia ? db : null);
+    await eraseRows(db, marker);
+  });
   await eraseObjects(storage, marker);
 }
 export async function reconcileRemovals(pool, storage) {
+  if (pool.hostedMedia) {
+    const {rows} = await pool.query('SELECT marker FROM removal_journal');
+    for (const {marker} of rows) {
+      validateMarker(marker);
+      await transaction(pool, db => eraseRows(db, marker));
+    }
+    return;
+  }
   const dir = join(storage, 'removals');
   await mkdir(dir, { recursive: true, mode: 0o700 });
   for (const name of await readdir(dir)) {

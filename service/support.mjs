@@ -36,7 +36,7 @@ export async function fileReport(pool, input, storage) {
           id,
           category: 'hold',
           sources: sources.rows.map((r) => r.source_id),
-        });
+        }, pool.hostedMedia ? db : null);
     }
     return { receipt: id };
   });

@@ -1,6 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {parseEnv} from 'node:util';
-import {environment} from './environment.mjs';
+import {environment, hostedReviewer} from './environment.mjs';
 import {openEnvironment} from './bootstrap.mjs';
 import {applicationApi} from './api.mjs';
 import {readShowcase,showcaseAsset} from './project-showcase.mjs';
@@ -8,15 +8,15 @@ import {validId} from './workspace.mjs';
 
 // Mount the isolated guest database on the same loopback server as the notebook.
 // Only trial actions and the designated lesson can be reached through this mount.
-export async function localTrial(config, notebookPool, origin) {
-  if (config.profile !== 'development') return null;
+export async function localTrial(config, notebookPool, origin, allowedOrigins) {
+  const hosted = config.profile === 'hosted';
+  if (hosted ? !process.env.BLINDSIDE_REVIEWER_DATABASE_URL : config.profile !== 'development') return null;
   const selection = await readShowcase(config);
   if (!validId(selection?.reviewerLesson)) return null;
-  const settings = parseEnv(await readFile('.local/reviewer/service.env','utf8'));
-  const guest = environment(settings);
+  const guest = hosted ? hostedReviewer() : environment(parseEnv(await readFile('.local/reviewer/service.env','utf8')));
   if (guest.profile !== 'reviewer') throw new Error('Expected isolated reviewer credentials.');
   const pool = await openEnvironment(guest);
-  const api = applicationApi({pool, config:guest, origin, deliver:async()=>{ throw new Error('Trial only'); }});
+  const api = applicationApi({pool, config:guest, origin, allowedOrigins, deliver:async()=>{ throw new Error('Trial only'); }});
   const lesson = '/v1/lessons/'+selection.reviewerLesson;
   return {
     close:()=>pool.end(),

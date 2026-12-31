@@ -1,13 +1,14 @@
 import { readFile, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { environment } from '../service/environment.mjs';
+import { withMediaScratch } from '../service/hosted-media.mjs';
+import { environment, hostedReviewer } from '../service/environment.mjs';
 import { openEnvironment } from '../service/bootstrap.mjs';
 import { createSession } from '../service/sessions.mjs';
 import { attachClip } from '../service/workspace.mjs';
 import { publishLesson } from '../service/lessons.mjs';
 import { transaction } from '../service/transaction.mjs';
 
-const config = environment();
+const config = process.env.BLINDSIDE_ENV === 'hosted' ? hostedReviewer() : environment();
 const [movie, specFile] = process.argv.slice(2);
 if (config.profile !== 'reviewer' || !movie || !specFile) {
   throw new Error('Use the reviewer environment with a permitted MP4 file and a decision JSON file.');
@@ -29,7 +30,7 @@ try {
   const source = await attachClip(pool,config.storage,owner,session.receipt.sessionId,stableId('source'),'video/mp4',bytes);
   const decision = {sourceId:source.id,question,options,outcome,startMs,cutMs,endMs,reviewedPrompt:true};
   const id = stableId(JSON.stringify(decision));
-  await publishLesson(pool,config.storage,owner,{...decision,id});
+  await withMediaScratch(() => publishLesson(pool,config.storage,owner,{...decision,id}));
   await transaction(pool, async db=>{
     await db.query('INSERT INTO reviewer_exercise VALUES(true,$1) ON CONFLICT(singleton) DO UPDATE SET lesson_id=excluded.lesson_id',[id]);
     await db.query('DELETE FROM accounts a USING reviewer_guests g WHERE a.id=g.account_id AND g.lesson_id<>$1',[id]);

@@ -1,5 +1,6 @@
 import { randomUUID, createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { storeMedia } from './hosted-media.mjs';
 import { createReadStream } from 'node:fs';
 import { mkdir, open, rm, rename, writeFile } from 'node:fs/promises';
 import { validId } from './workspace.mjs';
@@ -113,21 +114,26 @@ export async function putPart(pool, storage, owner, id, index, hash, bytes) {
       [id, index],
     );
     if (old.rowCount && old.rows[0].digest !== hash) conflict();
-    const folder = join(storage, 'transfers', id);
-    await mkdir(folder, { recursive: true, mode: 0o700 });
-    const temp = join(folder, randomUUID() + '.partial');
-    try {
-      await writeFile(temp, bytes, { flag: 'wx', mode: 0o600, flush: true });
-      await rename(temp, join(folder, String(index)));
-    } finally {
-      await rm(temp, { force: true });
+    if (pool.hostedMedia) {
+      await client.query('INSERT INTO original_parts(upload_id,ordinal,digest,bytes,payload) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING',
+        [id, index, hash, bytes.length, bytes]);
+    } else {
+      const folder = join(storage, 'transfers', id);
+      await mkdir(folder, { recursive: true, mode: 0o700 });
+      const temp = join(folder, randomUUID() + '.partial');
+      try {
+        await writeFile(temp, bytes, { flag: 'wx', mode: 0o600, flush: true });
+        await rename(temp, join(folder, String(index)));
+      } finally {
+        await rm(temp, { force: true });
+      }
+      await client.query('INSERT INTO original_parts(upload_id,ordinal,digest,bytes) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING', [
+        id,
+        index,
+        hash,
+        bytes.length,
+      ]);
     }
-    await client.query('INSERT INTO original_parts VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING', [
-      id,
-      index,
-      hash,
-      bytes.length,
-    ]);
     await client.query('UPDATE original_uploads SET updated_at=now() WHERE id=$1', [id]);
     return { ordinal: index, digest: hash };
   });
@@ -154,7 +160,10 @@ export async function finishUpload(pool, storage, owner, id) {
       try {
         for (const part of parts) {
           const verify = createHash('sha256');
-          for await (const chunk of createReadStream(join(folder, String(part.ordinal)))) {
+          const chunks = pool.hostedMedia
+            ? [(await client.query('SELECT payload FROM original_parts WHERE upload_id=$1 AND ordinal=$2', [id, part.ordinal])).rows[0].payload]
+            : createReadStream(join(folder, String(part.ordinal)));
+          for await (const chunk of chunks) {
             await handle.writeFile(chunk);
             hash.update(chunk);
             verify.update(chunk);
@@ -168,7 +177,12 @@ export async function finishUpload(pool, storage, owner, id) {
       const metadata = await inspectMovie(tmp);
       const digest = hash.digest('hex');
       const sourceId = randomUUID();
-      await rename(tmp, join(dest, digest));
+      if (pool.hostedMedia) {
+        await storeMedia(client, owner, 'original/' + owner + '/' + digest, null, tmp);
+        await client.query('UPDATE original_parts SET payload=NULL WHERE upload_id=$1', [id]);
+      } else {
+        await rename(tmp, join(dest, digest));
+      }
       await client.query(
         `INSERT INTO session_sources(id,session_id,owner_id,operation_id,digest,content_type,byte_count)
         VALUES($1,$2,$3,$4,$5,$6,$7)`,

@@ -5,6 +5,7 @@ import { issueInvitation, claimInvitation } from './invitations.mjs';
 import { workspaces, createTeamWorkspace } from './workspaces.mjs';
 import { roster, offers, joinTeam, manageTeam } from './teams.mjs';
 import { cameraList, cameraAction, cameraUpload, cameraPreview } from './contributions.mjs';
+import { attachmentBody, finishAttachment, stageAttachment } from './attachment-parts.mjs';
 import { readBody, readJson } from './http.mjs';
 import {practiceHome,updatePractice,assignmentStatus,assignmentSummary,respondAssignment,feedback} from './practice.mjs';
 import {preparation,changePreparation} from './preparation.mjs';
@@ -22,7 +23,7 @@ import { createSession } from './sessions.mjs';
 import { matchTimeline, changeTimeline } from './match.mjs';
 import {lessonsFor,lessonDetail,publishLesson,lessonMovie,answerLesson,reflect,drawings,drawingHistory,revealSkipped} from './lessons.mjs';
 import { mapsFor,saveAlignment,audioProposal } from './alignments.mjs';
-import { enqueueReview, reviewAsset } from './review-media.mjs';
+import { enqueueReview, processNextReview, reviewAsset } from './review-media.mjs';
 import { showcaseAsset } from './project-showcase.mjs';
 import { beginUpload, uploadStatus, putPart, finishUpload, partSize } from './uploads.mjs';
 import { requestCode, confirmCode, currentDevice, devices, revokeDevice } from './identity.mjs';
@@ -62,11 +63,12 @@ async function serveClip(req, res, clip) {
   }
   res.writeHead(req.headers.range ? 206 : 200, { ...headers, 'Content-Length': end - start + 1 });
   if(req.method==='HEAD'){res.end();return;}
-  if (clip.bytes) res.end(clip.bytes.subarray(start,end+1));
+  if (clip.stream) await pipeline(clip.stream(start, end), res);
+  else if (clip.bytes) res.end(clip.bytes.subarray(start,end+1));
   else await pipeline(createReadStream(clip.path, { start, end }), res);
 }
 
-export function applicationApi({ pool, config, deliver, origin }) {
+export function applicationApi({ pool, config, deliver, origin, allowedOrigins = new Set([origin]) }) {
   const cookie = 'blindside_' + config.profile;
   const secure = new URL(origin).protocol === 'https:' ? '; Secure' : '';
   const sessionCookie = (token, seconds) =>
@@ -81,7 +83,7 @@ export function applicationApi({ pool, config, deliver, origin }) {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     try {
-      if (method !== 'GET' && req.headers.origin && req.headers.origin !== origin)
+      if (method !== 'GET' && req.headers.origin && !allowedOrigins.has(req.headers.origin))
         throw new RequestProblem('unavailable', 403);
       if (['GET','HEAD'].includes(method) && (path === '/v1/showcase/movie.mp4' || path === '/v1/showcase/poster.jpg')) {
         return await serveClip(req, res, await showcaseAsset(pool, config, path.endsWith('.mp4') ? 'movie' : 'poster'));
@@ -144,11 +146,13 @@ export function applicationApi({ pool, config, deliver, origin }) {
       if(continuity?.[2]==='pack' && method==='GET')return send(200,await rehearsalPack(pool,owner,continuity[1]));
       if(continuity?.[2]==='checkpoint' && ['GET','POST'].includes(method))return send(200,await checkpoint(pool,owner,continuity[1],method==='POST'?await readJson(req):null));
       if(continuity?.[2]==='sync-reflection' && method==='POST')return send(200,await syncReflection(pool,owner,continuity[1],await readJson(req)));
+      const attachment = /^\/v1\/attachment-parts\/([^/]+)\/(\d+)$/.exec(path);
+      if (attachment && method === 'PUT') return send(200, await stageAttachment(pool, owner, req, attachment[1], Number(attachment[2])));
       if(path==='/v1/partners' && method==='GET') return send(200,availablePartners(owner));
       if(path==='/v1/partners/box/import' && method==='POST') return send(200,await boxPart(pool,config.storage,owner,await readJson(req)));
       if(path==='/v1/partners/box/export' && method==='POST') return send(200,await boxWrite(pool,owner,await readJson(req)));
-      if(path==='/v1/partners/voice' && method==='POST') return send(200,await transcribe(pool,owner,{lessonId:req.headers['x-lesson'],
-        operationId:req.headers['x-operation'],language:req.headers['x-language'],consent:req.headers['x-consent'],type:req.headers['content-type']},await readBody(req,8*1024**2,'quota_exceeded')));
+      if(path==='/v1/partners/voice' && method==='POST') return send(200,await finishAttachment(pool,owner,req,path,await transcribe(pool,owner,{lessonId:req.headers['x-lesson'],
+        operationId:req.headers['x-operation'],language:req.headers['x-language'],consent:req.headers['x-consent'],type:req.headers['content-type']},await attachmentBody(pool,owner,req,path,8*1024**2))));
       if(path==='/v1/preparation' && method==='GET') return send(200,await preparation(pool,owner));
       if(path==='/v1/preparation' && method==='POST') return send(200,await changePreparation(pool,owner,await readJson(req)));
       if(path==='/v1/practice' && method==='GET')return send(200,await practiceHome(pool,owner));
@@ -196,7 +200,12 @@ export function applicationApi({ pool, config, deliver, origin }) {
       if (path==='/v1/review-jobs' && method==='POST') return send(200,await enqueueReview(pool,owner,(await readJson(req)).sourceId));
       const reviewJob=/^\/v1\/review-jobs\/([^/]+)(?:\/(360\.mp4|720\.mp4|frames\.txt))?$/.exec(path);
       if(reviewJob && method==='GET'){
-        const asset=await reviewAsset(pool,config.storage,owner,reviewJob[1],reviewJob[2]);
+        let asset=await reviewAsset(pool,config.storage,owner,reviewJob[1],reviewJob[2]);
+        // Vercel runs the daemon in production. A preview can render a permitted
+        // review while the owner is polling it, using the same database lease.
+        if (!reviewJob[2] && pool.hostedMedia && process.env.VERCEL_ENV === 'preview' && ['queued','running'].includes(asset.state)) {
+          if (await processNextReview(pool,config.storage,reviewJob[1])) asset=await reviewAsset(pool,config.storage,owner,reviewJob[1]);
+        }
         if(reviewJob[2]) return await serveClip(req,res,asset);
         return send(200,asset);
       }
@@ -244,8 +253,8 @@ export function applicationApi({ pool, config, deliver, origin }) {
         if(input.action==='withdraw')await rememberWithdrawal(pool,config.storage,'camera',camera[1]);return send(200,receipt);
       }
       if (camera?.[2] && method==='GET') return await serveClip(req,res,await cameraPreview(pool,owner,camera[1]));
-      if (camera?.[2] && method==='PUT') return send(200,await cameraUpload(pool,config.storage,owner,camera[1],
-        ()=>readBody(req,32*1024*1024,'quota_exceeded')));
+      if (camera?.[2] && method==='PUT') return send(200,await finishAttachment(pool,owner,req,path,await cameraUpload(pool,config.storage,owner,camera[1],
+        ()=>attachmentBody(pool,owner,req,path,32*1024*1024))));
       if (path === '/v1/devices' && method === 'GET') return send(200, await devices(pool, owner));
       if (path === '/v1/auth/signout' && method === 'POST') {
         await revokeDevice(pool, owner, actor.deviceId);
@@ -287,7 +296,7 @@ export function applicationApi({ pool, config, deliver, origin }) {
       }
       const source = /^\/v1\/sources\/([^/]+)(?:\/recording\.(mp4|webm))?$/.exec(path);
       if (source && ['GET','HEAD'].includes(method)){
-        const clip=await privateClip(pool,config.storage,owner,source[1]);
+        const clip=await privateClip(pool,config.storage,owner,source[1],false);
         if(source[2] && clip.type!=='video/'+source[2])throw new RequestProblem('unavailable',404);
         return await serveClip(req,res,clip);
       }

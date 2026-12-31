@@ -1,0 +1,15 @@
+FROM mwader/static-ffmpeg:7.1.1@sha256:11a44711684c0b9f754c047dcd64235b8b52deab251bd0e0a86f22faa160749c AS media
+FROM node:24-bookworm-slim
+COPY --from=media /ffmpeg /ffprobe /usr/local/bin/
+WORKDIR /srv/blindside
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY clients/web ./clients/web
+COPY contracts ./contracts
+COPY service ./service
+COPY src ./src
+ENV NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_HOSTED_UPLOADS=1
+RUN npm run build:web && npm prune --omit=dev --ignore-scripts
+ENV NODE_ENV=production BLINDSIDE_ENV=hosted PORT=80
+EXPOSE 80
+CMD ["node", "service/start.mjs"]

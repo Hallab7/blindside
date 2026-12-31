@@ -6,6 +6,8 @@ import { createInterface } from 'node:readline';
 import { createWriteStream } from 'node:fs';
 import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { transaction } from './transaction.mjs';
+import { hostedAsset, storeMedia } from './hosted-media.mjs';
 import { privateClip, validId } from './workspace.mjs';
 import { inspectMovie, probePath } from './media-inspection.mjs';
 import { RequestProblem } from '../src/contracts.mjs';
@@ -68,13 +70,13 @@ async function indexFrames(input, output) {
   return count;
 }
 
-export async function processNextReview(pool, storage) {
+export async function processNextReview(pool, storage, jobId = null) {
   const lease = randomUUID();
   const result = await pool.query(
     `UPDATE review_jobs SET state='running',version=NULL,frame_count=NULL,time_base=NULL,lease=$1,lease_until=now()+interval '10 minutes'
-    WHERE id=(SELECT id FROM review_jobs WHERE state='queued' OR (state='running' AND lease_until<now())
+    WHERE id=(SELECT id FROM review_jobs WHERE ($2::uuid IS NULL OR id=$2) AND (state='queued' OR (state='running' AND lease_until<now()))
       ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id,source_id,owner_id`,
-    [lease],
+    [lease, jobId],
   );
   if (!result.rowCount) return false;
   const job = result.rows[0],
@@ -99,6 +101,10 @@ export async function processNextReview(pool, storage) {
     const metadata = await inspectMovie(input);
     // Make source-accurate stepping available while the viewing copies render.
     const frames = await indexFrames(input, join(folder, 'frames.txt'));
+    async function persist(file) {
+      await transaction(pool, db => storeMedia(db, job.owner_id, [job.id, lease, file].join('/'), job.id, join(folder, file)));
+    }
+    if (pool.hostedMedia) await persist('frames.txt');
     const indexed = await pool.query(
       `UPDATE review_jobs j SET version=$2,frame_count=$3,time_base=$4,duration_ms=$5
        WHERE id=$1 AND lease=$2 AND EXISTS(SELECT 1 FROM notebook_sources s WHERE s.id=j.source_id AND s.owner_id=j.owner_id::text)`,
@@ -142,6 +148,12 @@ export async function processNextReview(pool, storage) {
         { windowsHide: true, timeout: 3 * 3600000, maxBuffer: 1024 * 1024 },
       );
     }
+    if (pool.hostedMedia) {
+      await run(process.env.BLINDSIDE_FFMPEG || 'ffmpeg', ['-nostdin', '-v', 'error', '-i', join(folder, '360.mp4'), '-frames:v', '1', '-threads', '1', join(folder, 'poster.jpg')]);
+      await persist('poster.jpg');
+      await persist('360.mp4');
+      await persist('720.mp4');
+    }
     if (media.bytes) await rm(input);
     const done = await pool.query(
       `UPDATE review_jobs j SET state='ready',version=$2,frame_count=$3,time_base=$4,duration_ms=$5,lease_until=NULL
@@ -158,7 +170,8 @@ export async function processNextReview(pool, storage) {
     ]);
   } finally {
     clearInterval(heartbeat);
-    if (!keep) await rm(folder, { recursive: true, force: true });
+    if (pool.hostedMedia && !keep) await pool.query('DELETE FROM media_objects WHERE review_id=$1 AND starts_with(object_key,$2)', [job.id, job.id + '/' + lease + '/']);
+    if (pool.hostedMedia || !keep) await rm(folder, { recursive: true, force: true });
   }
   return true;
 }
@@ -176,6 +189,7 @@ export async function reviewAsset(pool, storage, owner, id, file) {
   if (!file) return info;
   const runningIndex = file === 'frames.txt' && info.state === 'running' && info.version;
   if ((!runningIndex && info.state !== 'ready') || !['360.mp4', '720.mp4', 'frames.txt'].includes(file)) missing();
+  if (pool.hostedMedia) return hostedAsset(pool, owner, [id, info.version, file].join('/'), file === 'frames.txt' ? 'text/plain' : 'video/mp4', false);
   const path = join(storage, 'review-media', id, info.version, file);
   return {
     path,
@@ -188,6 +202,10 @@ export async function purgeRevokedReviews(pool, storage) {
   const result =
     await pool.query(`UPDATE review_jobs j SET state='blocked' WHERE state='ready' AND NOT EXISTS
     (SELECT 1 FROM notebook_sources s WHERE s.id=j.source_id AND s.owner_id=j.owner_id::text) RETURNING j.id,j.version`);
+  if (pool.hostedMedia) await pool.query(
+    `DELETE FROM media_objects o USING review_jobs j WHERE o.review_id=j.id AND
+     (j.state IN ('blocked','failed') OR (split_part(o.object_key,'/',2) IS DISTINCT FROM j.version::text
+      AND split_part(o.object_key,'/',2) IS DISTINCT FROM j.lease::text))`);
   for (const item of result.rows)
     await rm(join(storage, 'review-media', item.id, item.version), { recursive: true, force: true });
 }

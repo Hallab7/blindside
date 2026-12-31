@@ -4,10 +4,14 @@ import nodemailer from 'nodemailer';
 
 export function codeDelivery(config, env = process.env) {
   if (env.BLINDSIDE_SMTP_HOST && env.BLINDSIDE_MAIL_FROM) {
+    const port = Number(env.BLINDSIDE_SMTP_PORT || 465);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid SMTP port.');
+    if (Boolean(env.BLINDSIDE_SMTP_USER) !== Boolean(env.BLINDSIDE_SMTP_PASSWORD)) throw new Error('Set both SMTP credentials.');
     const transport = nodemailer.createTransport({
       host: env.BLINDSIDE_SMTP_HOST,
-      port: Number(env.BLINDSIDE_SMTP_PORT ?? 465),
-      secure: true,
+      port,
+      secure: port === 465,
+      requireTLS: port !== 465,
       auth: env.BLINDSIDE_SMTP_USER
         ? { user: env.BLINDSIDE_SMTP_USER, pass: env.BLINDSIDE_SMTP_PASSWORD }
         : undefined,

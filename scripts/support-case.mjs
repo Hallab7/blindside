@@ -14,7 +14,7 @@ try{
       const row=await db.query("UPDATE support_cases SET state='closed',resolution=$2,resolved_at=now() WHERE id=$1 AND state='open' RETURNING id",[id,disposition]);
       if(!row.rowCount)throw new Error('Unknown or already closed case.');
       if(disposition==='release'){
-        await recordMarker(environment().storage,{id,category:'released',sources:[]});
+        await recordMarker(environment().storage,{id,category:'released',sources:[]},pool.hostedMedia ? db : null);
         await db.query('DELETE FROM reported_sources WHERE case_id=$1',[id]);
       }
       return row.rows[0].id;

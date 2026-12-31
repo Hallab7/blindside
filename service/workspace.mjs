@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { mkdir, rename, unlink, writeFile, stat } from 'node:fs/promises';
+import { hostedAsset, storeMedia } from './hosted-media.mjs';
 import { validateSessionCommand, RequestProblem } from '../src/contracts.mjs';
 
 export const validId = (value) =>
@@ -135,8 +136,12 @@ export async function attachClip(pool, storage, owner, id, operationId, type, by
         throw new RequestProblem('operation_conflict', 409);
     }
     // A byte-identical retry also repairs a missing or interrupted local object.
-    await writeFile(temp, bytes, { flag: 'wx', mode: 0o600, flush: true });
-    await rename(temp, path);
+    if (pool.hostedMedia) {
+      await storeMedia(client, owner, 'original/' + owner + '/' + digest, null, bytes);
+    } else {
+      await writeFile(temp, bytes, { flag: 'wx', mode: 0o600, flush: true });
+      await rename(temp, path);
+    }
     if (existing.rowCount) {
       await client.query('COMMIT');
       return { id: existing.rows[0].id, byteCount: bytes.length };
@@ -158,7 +163,7 @@ export async function attachClip(pool, storage, owner, id, operationId, type, by
     });
   }
 }
-export async function privateClip(pool, storage, owner, id) {
+export async function privateClip(pool, storage, owner, id, asFile = true) {
   if (!validId(id)) throw new RequestProblem('unavailable', 404);
   const result = await pool.query(
     'SELECT digest,content_type,byte_count FROM session_sources s WHERE id=$1 AND owner_id=$2 AND EXISTS(SELECT 1 FROM notebook_sources n WHERE n.id=s.id)',
@@ -172,6 +177,7 @@ export async function privateClip(pool, storage, owner, id) {
     return {bytes,type:'video/mp4',size:bytes.length};
   }
   const row = result.rows[0];
+  if (pool.hostedMedia) return hostedAsset(pool, owner, 'original/' + owner + '/' + row.digest, row.content_type, asFile);
   const path = join(storage, 'originals', owner, row.digest);
   if ((await stat(path)).size !== Number(row.byte_count)) throw new RequestProblem('unavailable', 503);
   return { path, type: row.content_type, size: Number(row.byte_count) };

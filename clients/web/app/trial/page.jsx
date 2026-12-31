@@ -11,7 +11,7 @@ export default function Page() {
         <h1>Decision exercise</h1>
         <p>Read the play before you see the outcome.</p>
       </header>
-      <Trial apiBase={process.env.BLINDSIDE_ENV === 'development' ? '/trial-api/v1' : '/v1'} />
+      <Trial apiBase={['development','hosted'].includes(process.env.BLINDSIDE_ENV) ? '/trial-api/v1' : '/v1'} />
     </main>
   );
 }

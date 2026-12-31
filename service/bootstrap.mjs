@@ -59,14 +59,33 @@ async function prepareStorage(config) {
 
 export async function openEnvironment(config) {
   const pool = new pg.Pool({ connectionString: config.databaseUrl });
+  pool.hostedMedia = Boolean(config.deploymentScope);
   try {
     const client = await pool.connect();
     try {
       const result = await client.query('SELECT current_user AS role, current_database() AS database');
-      if (result.rows[0].role !== config.databaseName || result.rows[0].database !== config.databaseName) {
+      if (result.rows[0].role !== (config.databaseRole ?? config.databaseName) || result.rows[0].database !== config.databaseName) {
         throw new Error('Connected database has a different identity.');
       }
-      await prepareStorage(config);
+      if (pool.hostedMedia) {
+        await client.query('BEGIN');
+        try {
+          await client.query('SELECT pg_advisory_xact_lock(64012917)');
+          const {rows} = await client.query("SELECT to_regclass('schema_versions') AS migrations, to_regclass('deployment_binding') AS binding");
+          if (rows[0].migrations && !rows[0].binding) throw new Error('Choose a dedicated empty database for the first hosted deployment.');
+          await client.query('CREATE TABLE IF NOT EXISTS deployment_binding (singleton boolean PRIMARY KEY CHECK(singleton), scope text NOT NULL)');
+          await client.query('INSERT INTO deployment_binding VALUES(true,$1) ON CONFLICT DO NOTHING', [config.deploymentScope]);
+          const binding = await client.query('SELECT scope FROM deployment_binding WHERE singleton');
+          if (binding.rows[0].scope !== config.deploymentScope) throw new Error('Use a separate database for this deployment environment.');
+          await client.query('COMMIT');
+        } catch (error) {
+          await client.query('ROLLBACK');
+          throw error;
+        }
+        await mkdir(config.storage, {recursive:true, mode:0o700});
+      } else {
+        await prepareStorage(config);
+      }
       await migrate(client);
     } finally {
       client.release();

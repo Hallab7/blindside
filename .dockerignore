@@ -1,0 +1,16 @@
+**
+!package.json
+!package-lock.json
+!Dockerfile.vercel
+!clients/
+!clients/web/
+!clients/web/**
+!contracts/
+!contracts/**
+!service/
+!service/**
+!src/
+!src/**
+**/.next
+**/node_modules
+**/.env*

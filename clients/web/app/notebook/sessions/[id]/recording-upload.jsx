@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { uploadOriginal } from '../../../../lib/uploads';
 
-const quickLimit = 32 * 1024 * 1024;
+const quickLimit = (process.env.NEXT_PUBLIC_HOSTED_UPLOADS === '1' ? 4 : 32) * 1024 * 1024;
 function fileSize(bytes) {
   return bytes >= 1024 * 1024 ? (bytes / 1024 / 1024).toFixed(1) + ' MiB' : Math.ceil(bytes / 1024) + ' KiB';
 }

@@ -1,4 +1,5 @@
 'use client';
+import { sendAttachment } from '../../lib/send-attachment';
 import { useRef, useState } from 'react';
 
 export default function PartnerActions({ access, lesson, session }) {
@@ -11,7 +12,7 @@ export default function PartnerActions({ access, lesson, session }) {
     : lesson?.outcome && (access.deepgram || (lesson.author && access.boxUpload));
   if (!visible) return null;
   async function request(url, options) {
-    const response = await fetch('/v1/partners/' + url, options);
+    const response = await sendAttachment('/v1/partners/' + url, options);
     if (!response.ok)
       throw new Error(
         response.status === 413

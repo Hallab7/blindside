@@ -14,6 +14,8 @@ The [implementation and verification record](docs/implementation-record.md) trac
 
 The [Milestone 1 verification record](docs/verification.md) records the first verified browser and service journeys.
 
+For hosting, follow [Deploy Blindside on Vercel](docs/vercel.md). The website, API and media worker deploy in one project.
+
 ## What a week looks like
 
 | When | What happens |

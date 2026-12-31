@@ -1,4 +1,5 @@
 'use client';
+import { sendAttachment } from '../../../lib/send-attachment';
 import { useEffect, useState } from 'react';
 
 export default function Contributions({ initial, host = false }) {
@@ -76,7 +77,7 @@ function Contribution({ row, host }) {
           expiresAt: new Date(fields.get('expiry') + 'T23:59:59').toISOString(),
         },
       });
-      const response = await fetch(root + '/movie', { method: 'PUT', body: movie });
+      const response = await sendAttachment(root + '/movie', { method: 'PUT', body: movie });
       if (!response.ok) throw new Error('The clip could not be prepared. Check the range and retry.');
       setState((await response.json()).state);
       setFile(null);

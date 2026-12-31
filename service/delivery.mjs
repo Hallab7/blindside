@@ -1,6 +1,7 @@
 import { mkdir, writeFile, readdir, stat, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import nodemailer from 'nodemailer';
+import { signInEmail } from './sign-in-email.mjs';
 
 export function codeDelivery(config, env = process.env) {
   if (env.BLINDSIDE_SMTP_HOST && env.BLINDSIDE_MAIL_FROM) {
@@ -22,8 +23,7 @@ export function codeDelivery(config, env = process.env) {
       transport.sendMail({
         from: env.BLINDSIDE_MAIL_FROM,
         to: { name: '', address: email },
-        subject: 'Your Blindside sign-in code',
-        text: 'Enter this code in Blindside within ten minutes: ' + code,
+        ...signInEmail(code),
       });
   }
   if (!['development', 'verification'].includes(config.profile))

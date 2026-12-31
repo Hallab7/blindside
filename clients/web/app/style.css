@@ -148,12 +148,12 @@ button:disabled {
   display: flex;
   gap: 32px;
 }
-.mast-actions, .watch-demo, .demo-heading, .demo-direct {
+.mast-actions, .watch-demo, .demo-heading {
   display: flex;
   align-items: center;
 }
 .mast-actions { gap: 10px; }
-.watch-demo, .demo-chapters button {
+.watch-demo {
   font: inherit;
   cursor: pointer;
   border: 1px solid #514769;
@@ -167,7 +167,7 @@ button:disabled {
   color: #eee9ff;
   white-space: nowrap;
 }
-.watch-demo:hover, .demo-chapters button:hover { background: #35294e; }
+.watch-demo:hover { background: #35294e; }
 .demo-dialog {
   width: min(980px, calc(100% - 24px));
   max-height: 92dvh;
@@ -192,11 +192,6 @@ button:disabled {
   background: #000;
   border-radius: 6px;
 }
-.demo-chapters { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 14px; }
-.demo-chapters button { padding: 7px 10px; background: #211e27; color: #f4f1fa; font-size: 14px; }
-.demo-chapters button[aria-current] { border-color: #ac93ff; background: #362951; }
-.demo-chapters button span { color: #cbb9ff; font-variant-numeric: tabular-nums; }
-.demo-direct { width: fit-content; gap: 6px; color: #d6c8ff; font-size: 14px; }
 @media (max-width: 420px) {
   .mast .mast-inner, .mast-actions { gap: 6px; }
   .watch-demo { padding-inline: 9px; font-size: 14px; }

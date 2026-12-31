@@ -12,6 +12,7 @@ Import **Hallab7/blindside** at the repository root. The [project configuration]
 | --- | --- |
 | `DATABASE_URL` | Your hosted PostgreSQL connection string including the database, user, password and provider TLS parameters. Use a direct or session-pooled URL. The login must own the dedicated schema or have permission to create and alter its tables. PostgreSQL 18 is the tested version. |
 | `BLINDSIDE_SMTP_HOST` | SMTP hostname from the email provider. |
+| `BLINDSIDE_DATABASE_CA` | For a provider with a private root CA, set this to its PEM certificate and use `sslmode=verify-full` in the connection URL. |
 | `BLINDSIDE_SMTP_PORT` | `587` for STARTTLS or `465` for implicit TLS. |
 | `BLINDSIDE_SMTP_USER`, `BLINDSIDE_SMTP_PASSWORD` | Provider-issued SMTP credentials. |
 | `BLINDSIDE_MAIL_FROM` | An approved sender address, for example `Blindside <training@your-domain.com>`. |

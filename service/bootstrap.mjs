@@ -2,6 +2,7 @@ import { readFile, readdir, mkdir, lstat, writeFile, link, unlink } from 'node:f
 import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import pg from 'pg';
+import { parseIntoClientConfig } from 'pg-connection-string';
 
 export async function migrate(client) {
   const dir = new URL('./migrations/', import.meta.url);
@@ -58,7 +59,15 @@ async function prepareStorage(config) {
 }
 
 export async function openEnvironment(config) {
-  const pool = new pg.Pool({ connectionString: config.databaseUrl });
+  const connection = parseIntoClientConfig(config.databaseUrl);
+  if (config.databaseCA) {
+    connection.ssl = {
+      ...connection.ssl,
+      ca: config.databaseCA.replaceAll('\\n', '\n'),
+      rejectUnauthorized: true,
+    };
+  }
+  const pool = new pg.Pool(connection);
   pool.hostedMedia = Boolean(config.deploymentScope);
   try {
     const client = await pool.connect();

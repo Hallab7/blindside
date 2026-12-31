@@ -34,6 +34,7 @@ export function environment(source = process.env) {
     databaseRole,
     deploymentScope: hosted ? [source.VERCEL_PROJECT_ID || 'blindside', source.VERCEL_TARGET_ENV || source.VERCEL_ENV || 'production'].join('/') : null,
     databaseUrl,
+    databaseCA: hosted ? source.BLINDSIDE_DATABASE_CA : undefined,
     port,
     storage: hosted ? resolve(tmpdir(), 'blindside-work') : resolve(source.BLINDSIDE_PRIVATE_ROOT, profile),
   };

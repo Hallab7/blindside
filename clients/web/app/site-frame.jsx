@@ -119,7 +119,7 @@ function PublicBar({ path }) {
           {links}
         </nav>
         <div className="mast-actions">
-          <Link href="/demo" className="watch-demo" aria-current={path === '/demo' ? 'page' : undefined}>
+          <Link href="/demo" scroll={false} className="watch-demo" aria-haspopup="dialog">
             <Play size={16} fill="currentColor" aria-hidden="true" /> Watch demo
           </Link>
           <Link className="nav-cta" href="/notebook">

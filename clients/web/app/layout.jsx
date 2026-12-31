@@ -20,7 +20,7 @@ export const metadata = {
   description: 'Train football decisions with your own match footage.',
 };
 
-export default function Layout({ children }) {
+export default function Layout({ children, modal }) {
   return (
     <html lang="en">
       <body>
@@ -28,6 +28,7 @@ export default function Layout({ children }) {
           Skip to content
         </a>
         <SiteFrame>{children}</SiteFrame>
+        {modal}
       </body>
     </html>
   );

@@ -164,25 +164,30 @@ button:disabled {
   white-space: nowrap;
   text-decoration: none;
 }
-.watch-demo:hover, .watch-demo[aria-current] { background: #35294e; }
-.demo-page {
-  min-height: 100svh;
-  padding: clamp(106px, 12vw, 144px) 0 48px;
-  background: radial-gradient(ellipse at top right, #211931, #0e0d12 66%);
+.watch-demo:hover { background: #35294e; }
+.demo-dialog {
+  width: min(980px, calc(100% - 24px));
+  max-height: 92dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #484150;
+  border-radius: 16px;
+  background: #141219;
   color: #fff;
+  color-scheme: dark;
+  overscroll-behavior: contain;
 }
-.demo-page .shell { max-width: 1180px; }
-.demo-heading { justify-content: space-between; gap: 16px; margin-bottom: 18px; }
-.demo-heading h1 { margin: 0; font-size: clamp(30px, 5vw, 54px); line-height: 1.05; }
-.demo-heading span { color: #cdbff0; font-variant-numeric: tabular-nums; }
-.demo-page video {
+.demo-dialog::backdrop { background: rgb(7 5 12 / 84%); }
+.demo-content { padding: clamp(12px, 2vw, 24px); }
+.demo-heading { justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+.demo-heading h2 { font-size: clamp(22px, 3vw, 30px); margin: 0; }
+.demo-content video {
   display: block;
   width: 100%;
-  max-height: 74svh;
+  max-height: 74dvh;
   aspect-ratio: 16 / 9;
   background: #000;
-  border: 1px solid #41394e;
-  border-radius: 12px;
+  border-radius: 6px;
 }
 @media (max-width: 420px) {
   .mast .mast-inner, .mast-actions { gap: 6px; }

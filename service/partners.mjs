@@ -19,6 +19,12 @@ const unavailable = () => {
   throw new RequestProblem('unavailable', 503);
 };
 
+function gatewayId(gateway) {
+  if (typeof gateway !== 'string') return;
+  const match = /^(?:http:\/\/sprite\.internal|https:\/\/api\.sprites\.dev)\/v1\/gateway\/(?:[a-zA-Z0-9_-]+\/)?([a-zA-Z0-9_-][a-zA-Z0-9._-]*)$/.exec(gateway);
+  return match?.[1];
+}
+
 function binding(owner, provider) {
   let entries;
   try {
@@ -28,12 +34,13 @@ function binding(owner, provider) {
   }
   const value = entries[owner]?.[provider];
   if (!value || !process.env.SPRITES_TOKEN) unavailable();
-  if (!/^https:\/\/api\.sprites\.dev\/v1\/gateway\/[a-zA-Z0-9._-]+$/.test(value.gateway)) unavailable();
+  const id = gatewayId(value.gateway);
+  if (!id) unavailable();
   if (provider === 'box' || provider === 'boxUpload') {
     for (const [principal, other] of Object.entries(entries)) {
       if (
         principal !== owner &&
-        ['box', 'boxUpload'].some((key) => other?.[key]?.gateway === value.gateway)
+        ['box', 'boxUpload'].some((key) => gatewayId(other?.[key]?.gateway) === id)
       )
         unavailable();
     }
